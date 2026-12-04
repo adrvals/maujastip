@@ -772,7 +772,17 @@ body.qris-buka{overflow:hidden}
 .kurir-box .jdl svg{flex:none;width:20px;height:20px;color:#7A5BE0}
 .kurir-box .jdl span{display:block;line-height:1.25}
 .kurir-box .jdl small{display:block;font-weight:500;color:var(--muted,#6b7280);margin-top:2px}
-.kurir-opsi{display:grid;gap:8px;margin-bottom:8px}
+.kurir-pilihan{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kurir-pilihan.satu{grid-template-columns:1fr}
+.kurir-kategori{min-width:0;border:1.5px solid #E4E0F5;border-radius:14px;background:#fff;overflow:hidden}
+.kurir-kategori[open]{grid-column:1/-1;border-color:#C9C2EE}
+.kurir-opsi.kurir-utama{margin:0;padding:0}
+.kurir-kategori>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:800;color:var(--ink,#25233A)}
+.kurir-kategori>summary::-webkit-details-marker{display:none}
+.kurir-kategori>summary::after{content:'▾';flex:none;color:#7A5BE0;transition:transform .15s}
+.kurir-kategori[open]>summary::after{transform:rotate(180deg)}
+.kurir-kategori>summary small{display:block;margin-top:3px;color:var(--muted,#6b7280);font-weight:500;font-size:.78rem}
+.kurir-opsi{display:grid;gap:8px;margin:0;padding:0 8px 8px}
 .kurir-opsi button{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px;min-height:56px;border-radius:14px;border:2px solid #E4E0F5;background:#fff;font:inherit;color:inherit;cursor:pointer}
 .kurir-opsi button i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #C9C2EE;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.85rem;color:#fff}
 .kurir-opsi button.on{border-color:#7A5BE0;background:#F1ECFF}
@@ -783,6 +793,7 @@ body.qris-buka{overflow:hidden}
 .kurir-kunci{margin:0 0 6px}
 .kurir-alamat{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#FFF4E5;border:1px solid #F5D9A8;font-size:.9rem}
 .kurir-alamat a{font-weight:700}
+@media(max-width:560px){.kurir-pilihan{grid-template-columns:1fr}}
 
 /* ---- v1.7.0: voucher (portal) ---- */
 /* kartu pilih pengiriman kini berdiri sendiri di bawah kotak bayar */

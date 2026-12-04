@@ -15,8 +15,7 @@ class PilihKirim
 {
     /**
      * kunci => [nama, keterangan singkat untuk customer, grup]
-     * v30 #31: Checkout Shopee dipecah per ekspedisi; tambah Ojek instan & Ambil sendiri.
-     * "co_resi" = pilihan lama (sebelum v30) — tetap dikenali untuk data lama, tidak ditawarkan lagi.
+     * v30 #31: Pilihan ekspedisi Shopee lama tetap dikenali; portal kini menawarkan Shopee sebagai satu pilihan umum.
      */
     public const OPSI = [
         'shopee_jne' => ['JNE Reguler',           'Lewat checkout Shopee, dikirim JNE Reguler. Nomor resi muncul di sini.', 'shopee'],
@@ -27,7 +26,7 @@ class PilihKirim
         'paxel'      => ['Paxel',                 'Diantar ke alamatmu lewat Paxel.', 'manual'],
         'ojek'       => ['Ojek instan',           'GoSend / GrabExpress, diantar di hari yang sama. Ongkir mengikuti aplikasi.', 'manual'],
         'ambil'      => ['Ambil sendiri',         'Ambil langsung paketmu. MinJi mengabari kalau paketnya sudah siap.', 'lainnya'],
-        'co_resi'    => ['Checkout Shopee',       'Admin mengirim lewat checkout Shopee. Nomor resi muncul di sini.', 'lama'],
+        'co_resi'    => ['Checkout Shopee',       'Lewat checkout Shopee. Nomor resi muncul di sini.', 'shopee'],
     ];
 
     /** Pilihan yang bisa ditawarkan (urut tampil). */
@@ -87,6 +86,12 @@ class PilihKirim
         $ada = array_map('trim', explode(',', Settings::get('portal_kurir_aktif', implode(',', self::TAMPIL))));
         if (in_array('co_resi', $ada, true)) $ada = array_merge($ada, array_keys(self::EKSPEDISI));   // pengaturan lama
         return array_values(array_filter(self::TAMPIL, fn($k) => in_array($k, $ada, true)));
+    }
+
+    private static function tersedia(string $opsi, array $aktif): bool
+    {
+        return in_array($opsi, $aktif, true)
+            || ($opsi === 'co_resi' && (bool)array_intersect(array_keys(self::EKSPEDISI), $aktif));
     }
 
     public static function pref(int $cid, int $tripId): ?string
@@ -160,7 +165,8 @@ class PilihKirim
      */
     public static function pilih(array $c, int $tripId, string $method): array
     {
-        if (!in_array($method, self::aktif(), true)) throw new InvalidArgumentException('Pilihan kurir itu belum tersedia.');
+        $aktif = self::aktif();
+        if (!self::tersedia($method, $aktif)) throw new InvalidArgumentException('Pilihan kurir itu belum tersedia.');
         // v29: J&T / Paxel mengantar ke alamat customer → alamat wajib lengkap dulu (diperiksa juga di server, bukan hanya pop-up)
         if (in_array($method, self::BUTUH_ALAMAT, true)) {
             $kurang = PortalAkun::kurangUntukKirim($c);
@@ -213,7 +219,7 @@ class PilihKirim
             $inv = InvoiceRepo::find($invoiceId);
             if (!$inv || !empty($inv['shipped_at']) || KirimRepo::daftar((string)$inv['ship_method'])) return;
             $pref = self::pref((int)$inv['customer_id'], (int)$inv['trip_id']);
-            if ($pref === null || !in_array($pref, self::aktif(), true)) return;
+            if ($pref === null || !self::tersedia($pref, self::aktif())) return;
             KirimRepo::atur($invoiceId, (string)self::metode($pref), true);
             self::aturEkspedisi($invoiceId, $pref);
         } catch (Throwable $e) { @error_log('PilihKirim::terapkanUntukInvoice: ' . $e->getMessage()); /* opsional: tidak boleh menggagalkan pembuatan invoice */ }
@@ -243,6 +249,7 @@ class PilihKirim
             'trip'    => $tripId ? (string)Db::val('SELECT name FROM trips WHERE id = ?', [$tripId], '') : '',
             'opsi'    => $opsiTampil,
             'grup'    => $grup,
+            'shopee_aktif' => (bool)array_intersect(array_keys(self::EKSPEDISI), $opsi),
             'terpilih'=> $terpilih,
             'kunci'   => self::kunci($inv, $pref),
             'admin'   => $cur && ($pref === null || $cur !== [self::metode($pref)]) ? KirimRepo::label((string)$inv['ship_method'], (string)($inv['ship_note'] ?? '')) : '',

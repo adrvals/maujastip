@@ -64,11 +64,13 @@ if (!defined('BASE_URL')) {
         define('BASE_URL', rtrim((string)($cfg['base_url'] ?? ''), '/'));
     } else {
         $configured = rtrim((string)($cfg['base_url'] ?? ''), '/');
-        if ($configured !== '' && str_starts_with($configured, 'http')) {
-            define('BASE_URL', $configured);
-        } else {
+        $requestHost = strtolower((string)parse_url('http://' . (string)($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST));
+        $isLocalHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
+        if ($isLocalHost || $configured === '' || !str_starts_with($configured, 'http')) {
             $script = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
             define('BASE_URL', rtrim($script === '/' ? '' : $script, '/'));
+        } else {
+            define('BASE_URL', $configured);
         }
     }
 }

@@ -259,6 +259,27 @@ uji('T3. Packing menyembunyikan invoice kosong yang tertinggal dari trip lain', 
             : true;
     } finally { $_GET = $getLama; }
 });
+uji('K1. Pilihan portal menampilkan Shopee langsung dan kurir lain dalam dropdown', function () {
+    $trip = Db::insert('trips', ['name' => 'TRIP PILIHAN KURIR UJI', 'code' => 'TPKU', 'active' => 1, 'created_at' => Util::now()]);
+    TripRepo::flushCache();
+    $cid = cust('CUSTOMER PILIHAN KURIR UJI');
+    $order = OrderRepo::add($cid, ['item_name' => 'BARANG UJI KURIR', 'qty' => 1, 'unit_price' => 1000, 'trip_id' => $trip]);
+    $invoice = InvoiceRepo::full((int)OrderRepo::find($order)['invoice_id']);
+    $html = View::capture('portal/_kurir', ['inv' => $invoice]);
+    $shopee = strpos($html, 'name="metode" value="co_resi"');
+    $lain = strpos($html, '<summary><span>Pengiriman lain');
+    $jnt = strpos($html, 'value="jnt"');
+    if (!(substr_count($html, 'class="kurir-kategori"') === 1
+    && $shopee !== false && $lain !== false && $jnt !== false
+    && !str_contains($html, 'value="shopee_jne"')
+    && $shopee < $lain && $lain < $jnt)) return 'kategori atau urutan opsi kurir tidak sesuai';
+    PilihKirim::pilih($invoice['customer'], $trip, 'co_resi');
+    $co = Db::first('SELECT expedition FROM shopee_checkouts WHERE invoice_id = ? AND cancelled_at IS NULL', [(int)$invoice['id']]);
+    return KirimRepo::punya((string)InvoiceRepo::find((int)$invoice['id'])['ship_method'], 'co_resi')
+    && PilihKirim::pref($cid, $trip) === 'co_resi'
+    && $co && trim((string)$co['expedition']) === ''
+    ? true : 'Shopee umum tidak tersimpan tanpa ekspedisi tersembunyi';
+});
 uji('M1. M-POINT: poin otomatis saat tagihan 0 (invoice belum ditutup); tagihan muncul lagi → poin tetap tapi terkunci; lunas lagi → bisa ditukar', function () {
     $c = cust('MPOINT A', '081200000077');
     $o1 = barang($c, 'Kopi', 10, 10000);                       // 100.000 → 100 poin

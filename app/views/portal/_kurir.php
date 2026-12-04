@@ -17,16 +17,31 @@ $cidK = (int)$inv['customer_id'];
     <form method="post" action="<?= e(url('portal/kurir')) ?>" data-kurir-form data-alamat-kurang="<?= $kk['kurang'] ? '1' : '0' ?>" data-butuh-alamat="<?= e(implode(',', PilihKirim::BUTUH_ALAMAT)) ?>">
       <?= Util::csrfField() ?>
       <input type="hidden" name="cid" value="<?= $cidK ?>"><input type="hidden" name="trip_id" value="<?= (int)$kk['trip_id'] ?>"><input type="hidden" name="invoice_id" value="<?= (int)$inv['id'] ?>">
-      <?php foreach ($kk['grup'] as $g => $opsiG): ?>
-        <?php if (count($kk['grup']) > 1): ?><div class="kurir-grup"><?= e(PilihKirim::GRUP[$g] ?? '') ?></div><?php endif; ?>
-        <div class="kurir-opsi">
-          <?php foreach ($opsiG as $k => [$nama, $ket]): $pilih = $kk['terpilih'] === $k; ?>
-            <button type="submit" name="metode" value="<?= e($k) ?>" class="<?= $pilih ? 'on' : '' ?>" aria-pressed="<?= $pilih ? 'true' : 'false' ?>">
-              <i><?= $pilih ? '✓' : '' ?></i><span><b><?= e($nama) ?></b><small><?= e($ket) ?></small></span>
+      <?php
+      $opsiLain = array_merge($kk['grup']['manual'] ?? [], $kk['grup']['lainnya'] ?? []);
+      $pilihShopee = $kk['terpilih'] === 'co_resi' || isset(PilihKirim::EKSPEDISI[$kk['terpilih'] ?? '']);
+      ?>
+      <div class="kurir-pilihan<?= empty($kk['shopee_aktif']) ? ' satu' : '' ?>">
+        <?php if (!empty($kk['shopee_aktif'])): ?>
+          <div class="kurir-opsi kurir-utama">
+            <button type="submit" name="metode" value="co_resi" class="<?= $pilihShopee ? 'on' : '' ?>" aria-pressed="<?= $pilihShopee ? 'true' : 'false' ?>">
+              <i><?= $pilihShopee ? '✓' : '' ?></i><span><b>Shopee</b><small><?= e(PilihKirim::OPSI['co_resi'][1]) ?></small></span>
             </button>
-          <?php endforeach; ?>
-        </div>
-      <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+        <?php if ($opsiLain): ?>
+          <details class="kurir-kategori">
+            <summary><span>Pengiriman lain<small>Ketuk untuk melihat pilihan</small></span></summary>
+            <div class="kurir-opsi">
+              <?php foreach ($opsiLain as $k => [$nama, $ket]): $pilih = $kk['terpilih'] === $k; ?>
+                <button type="submit" name="metode" value="<?= e($k) ?>" class="<?= $pilih ? 'on' : '' ?>" aria-pressed="<?= $pilih ? 'true' : 'false' ?>">
+                  <i><?= $pilih ? '✓' : '' ?></i><span><b><?= e($nama) ?></b><small><?= e($ket) ?></small></span>
+                </button>
+              <?php endforeach; ?>
+            </div>
+          </details>
+        <?php endif; ?>
+      </div>
     </form>
     <?php if ($kk['terpilih'] === null): ?><small class="muted">Belum dipilih. Ketuk salah satu — admin otomatis diberi tahu, kamu bisa mengganti selama paket belum diproses.</small>
     <?php else: ?><small class="muted">Pilihanmu sudah diterima admin. Boleh diganti selama paketnya belum diproses.</small><?php endif; ?>
