@@ -297,12 +297,16 @@ td.potong:has(.wa-cepat){overflow:visible;white-space:normal}
 .mk-filter-select{padding:5px 8px;font-size:.76rem;min-width:140px;height:32px}
 .mk-drop-semua{padding:3px 6px;border-radius:10px}
 @media (max-width:560px){
-  .mk-cockpit-sejajar{grid-template-columns:49% 1fr;gap:8px}
-  .mk-mode-btn{padding:6px 8px!important}
-  .mk-mode-btn .mk-mode-judul{font-size:.78rem!important}
-  .mk-mode-btn .mk-mode-sub{font-size:.63rem!important}
-  .mk-kolom-kamera .mk-scan{min-height:176px;max-height:205px}
-  .mk-kolom-kamera .mk-scan #mk-kamera video{max-height:201px!important}
+  .mk-cockpit-sejajar{display:flex;flex-direction:column;gap:8px}
+  .mk-kolom-kamera{order:-1}
+  .mk-pilihan-mode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mk-mode-btn{min-height:44px!important;padding:6px 4px!important;align-items:center;text-align:center}
+  .mk-mode-btn .mk-mode-nomor{display:none}
+  .mk-mode-btn .mk-mode-judul{font-size:.74rem!important;text-align:center}
+  .mk-mode-btn .mk-mode-sub{display:none}
+  .mk-btn-ketik-mini{min-height:44px!important}
+  .mk-kolom-kamera .mk-scan{height:auto;aspect-ratio:5/6;min-height:0;max-height:none}
+  .mk-kolom-kamera .mk-scan #mk-kamera video{max-height:none!important}
   .mk-rekap-box{padding:6px 8px;flex-direction:column;align-items:flex-start;gap:1px}
   .mk-rekap-box .mk-rekap-label{font-size:.65rem}
   .mk-rekap-box .mk-rekap-angka{font-size:1.05rem}
