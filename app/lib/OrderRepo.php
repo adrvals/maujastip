@@ -38,10 +38,15 @@ class OrderRepo
         if (array_key_exists('trip_id', $d) && $d['trip_id'] !== null && $d['trip_id'] !== '') $tripId = (int)$d['trip_id'];
         else $tripId = empty($d['_invoice_id']) ? TripRepo::untukCustomer($customerId, $periodId) : 0;
         $invoiceId = !empty($d['_invoice_id']) ? (int)$d['_invoice_id'] : InvoiceRepo::ensureForCustomer($customerId, $periodId, $tripId);
-        // v1.9.3: trip order SELALU sama dengan trip invoicenya (satu buku). Jalur cepat massal sudah memberi trip yang sama,
-        // jadi query ini hanya jalan bila invoice ditentukan tanpa trip.
-        if (!empty($d['_invoice_id']) && (!array_key_exists('trip_id', $d) || $d['trip_id'] === null || $d['trip_id'] === '')) {
-            $tripId = (int)Db::val('SELECT trip_id FROM invoices WHERE id = ?', [$invoiceId], 0);
+        // Order dan invoice harus selalu berada di buku trip yang sama.
+        if (!empty($d['_invoice_id'])) {
+            $invoice = InvoiceRepo::find($invoiceId);
+            if (!$invoice) throw new RuntimeException('Invoice tujuan order tidak ditemukan.');
+            $tripInvoice = (int)$invoice['trip_id'];
+            if (array_key_exists('trip_id', $d) && $d['trip_id'] !== null && $d['trip_id'] !== '' && $tripId !== $tripInvoice) {
+                throw new InvalidArgumentException('Buku trip order harus sama dengan buku trip invoice.');
+            }
+            $tripId = $tripInvoice;
         }
 
         $qty   = max(1, (int)Util::parseNum($d['qty'] ?? 1));

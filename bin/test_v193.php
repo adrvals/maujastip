@@ -203,6 +203,41 @@ uji('T1. Buku trip terpisah: order baru tidak menempel ke invoice trip lain; ang
     foreach (Konsistensi::cek() as $r) if ($r['kode'] === 'order_trip_beda') return $r['n'] >= 1 ? true : 'tidak terdeteksi';
     return 'pemeriksaan tidak ada';
 });
+uji('T2. Packing dan Daftar Belanja tidak menampilkan barang dari trip invoice lain', function () {
+    $jep = Db::insert('trips', ['name' => 'JEPANG FILTER UJI', 'code' => 'JPF', 'active' => 1, 'created_at' => Util::now()]);
+    $viet = Db::insert('trips', ['name' => 'VIETNAM FILTER UJI', 'code' => 'VNF', 'active' => 1, 'created_at' => Util::now()]);
+    TripRepo::flushCache();
+
+    $cidJep = cust('PACKING CUSTOMER JEPANG');
+    $orderJep = OrderRepo::add($cidJep, ['item_name' => 'PACKING BARANG NORMAL', 'qty' => 1, 'unit_price' => 1000, 'trip_id' => $jep]);
+    $invoiceJep = (int)OrderRepo::find($orderJep)['invoice_id'];
+    $orderSalahPacking = OrderRepo::add($cidJep, ['item_name' => 'PACKING_CROSS_TRIP_MARKER', 'qty' => 1, 'unit_price' => 1000,
+        'trip_id' => $jep, '_invoice_id' => $invoiceJep]);
+    Db::update('orders', ['trip_id' => $viet], 'id = :id', ['id' => $orderSalahPacking]);
+
+    $cidViet = cust('BELANJA CUSTOMER VIETNAM');
+    $orderSalahBelanja = OrderRepo::add($cidViet, ['item_name' => 'BELANJA_CROSS_TRIP_MARKER', 'qty' => 1, 'unit_price' => 1000, 'trip_id' => $viet]);
+    Db::update('orders', ['trip_id' => $jep], 'id = :id', ['id' => $orderSalahBelanja]);
+
+    try {
+        OrderRepo::add($cidJep, ['item_name' => 'ORDER_TRIP_MISMATCH_REJECTED', 'qty' => 1, 'unit_price' => 1000,
+            'trip_id' => $viet, '_invoice_id' => $invoiceJep]);
+        return 'order dengan trip berbeda dari invoice berhasil disimpan';
+    } catch (InvalidArgumentException $e) {}
+
+    TripKerja::pilih($jep);
+    $getLama = $_GET;
+    try {
+        $_GET = ['r' => 'packing', 'period_id' => 0];
+        ob_start(); act_packing_index(); $html = ob_get_clean();
+        if (str_contains($html, 'title="PACKING_CROSS_TRIP_MARKER"')) return 'barang trip Vietnam muncul di Packing Jepang';
+
+        $_GET = ['r' => 'packing/belanja', 'period_id' => 0, 'tampil' => 'semua'];
+        ob_start(); act_packing_belanja(); $html = ob_get_clean();
+        if (str_contains($html, '<b>BELANJA_CROSS_TRIP_MARKER</b>')) return 'barang invoice Vietnam muncul di Daftar Belanja Jepang';
+    } finally { $_GET = $getLama; }
+    return true;
+});
 uji('M1. M-POINT: poin otomatis saat tagihan 0 (invoice belum ditutup); tagihan muncul lagi → poin tetap tapi terkunci; lunas lagi → bisa ditukar', function () {
     $c = cust('MPOINT A', '081200000077');
     $o1 = barang($c, 'Kopi', 10, 10000);                       // 100.000 → 100 poin

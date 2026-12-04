@@ -7,6 +7,9 @@
 function packing_scope(int $periodId, string $a = 'o', ?int $tripId = null): array
 {
     $sql = $a . '.trip_id = ?'; $args = [$tripId ?? TripKerja::id()];
+    if ($a === 'o' || $a === 'orders') {
+        $sql .= ' AND EXISTS (SELECT 1 FROM invoices pi WHERE pi.id = ' . $a . '.invoice_id AND pi.trip_id = ' . $a . '.trip_id)';
+    }
     if ($periodId > 0) { $sql .= ' AND ' . $a . '.period_id = ?'; $args[] = $periodId; }
     return [$sql, $args];
 }
@@ -23,11 +26,11 @@ function act_packing_index(): void
     $like = '%' . strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
     $cariBarang = '';
     if ($q !== '') {
-        $w[] = "(LOWER(c.invoice_name) LIKE ? ESCAPE '!' OR LOWER(i.number) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM orders xb WHERE xb.invoice_id = i.id AND xb.deleted_at IS NULL AND LOWER(xb.item_name) LIKE ? ESCAPE '!'))";
+        $w[] = "(LOWER(c.invoice_name) LIKE ? ESCAPE '!' OR LOWER(i.number) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM orders xb WHERE xb.invoice_id = i.id AND xb.deleted_at IS NULL AND xb.trip_id = i.trip_id AND LOWER(xb.item_name) LIKE ? ESCAPE '!'))";
         array_push($a, $like, $like, $like);
-        $cariBarang = "(SELECT MIN(COALESCE(NULLIF(xu.urut,0), xu.id)) FROM orders xu WHERE xu.invoice_id = i.id AND xu.deleted_at IS NULL AND LOWER(xu.item_name) LIKE ? ESCAPE '!')";   // parameter terikat (aman)
+        $cariBarang = "(SELECT MIN(COALESCE(NULLIF(xu.urut,0), xu.id)) FROM orders xu WHERE xu.invoice_id = i.id AND xu.deleted_at IS NULL AND xu.trip_id = i.trip_id AND LOWER(xu.item_name) LIKE ? ESCAPE '!')";   // parameter terikat (aman)
     }
-    if ($status !== '') { $w[] = 'EXISTS (SELECT 1 FROM orders x WHERE x.invoice_id = i.id AND x.deleted_at IS NULL AND x.status = ?)'; $a[] = $status; }
+    if ($status !== '') { $w[] = 'EXISTS (SELECT 1 FROM orders x WHERE x.invoice_id = i.id AND x.deleted_at IS NULL AND x.trip_id = i.trip_id AND x.status = ?)'; $a[] = $status; }
     // per halaman 30 invoice supaya periode besar (ribuan barang) tetap ringan dibuka di HP
     $per = 30; $page = max(1, (int)Util::get('page', 1));
     $total = (int)Db::val('SELECT COUNT(*) FROM invoices i JOIN customers c ON c.id = i.customer_id WHERE ' . implode(' AND ', $w), $a, 0);
@@ -41,7 +44,9 @@ function act_packing_index(): void
     $fotoMap = ($ids && class_exists('PackingFoto')) ? PackingFoto::untukBanyakInvoice($ids) : [];
     if ($ids) {
         $in = implode(',', $ids);
-        foreach (Db::all("SELECT * FROM orders WHERE invoice_id IN ($in) AND deleted_at IS NULL ORDER BY COALESCE(rs,0), " . OrderRepo::URUT_SQL) as $o) $items[(int)$o['invoice_id']][] = $o;   // v30: urutan input
+        foreach (Db::all("SELECT o.* FROM orders o JOIN invoices pi ON pi.id = o.invoice_id
+                          WHERE o.invoice_id IN ($in) AND o.deleted_at IS NULL AND o.trip_id = pi.trip_id
+                          ORDER BY COALESCE(o.rs,0), " . OrderRepo::urutSql('o')) as $o) $items[(int)$o['invoice_id']][] = $o;   // v30: urutan input
         // v29: hadiah barang dari voucher — ikut dikemas, tidak masuk daftar belanja & tidak mengubah tagihan
         try {
             foreach (Db::all("SELECT c.invoice_id, v.name, v.hadiah_nama, v.hadiah_foto FROM voucher_claims c JOIN vouchers v ON v.id = c.voucher_id
@@ -77,7 +82,7 @@ function act_packing_index(): void
                 SUM(CASE WHEN o.status='ada' THEN 1 ELSE 0 END) AS ada, SUM(CASE WHEN o.status='kurang' THEN 1 ELSE 0 END) AS kurang,
                 SUM(CASE WHEN o.status='kosong' THEN 1 ELSE 0 END) AS kosong, SUM(CASE WHEN o.status='belum_dicek' THEN 1 ELSE 0 END) AS belum
             FROM orders o JOIN invoices i ON i.id = o.invoice_id
-            WHERE o.deleted_at IS NULL AND i.deleted_at IS NULL AND i.status <> 'batal' AND $wB AND LOWER(o.item_name) LIKE ? ESCAPE '!'", array_merge($aB, [$like]));
+            WHERE o.deleted_at IS NULL AND i.deleted_at IS NULL AND i.status <> 'batal' AND o.trip_id = i.trip_id AND $wB AND LOWER(o.item_name) LIKE ? ESCAPE '!'", array_merge($aB, [$like]));
         if ((int)($cariRingkas['baris'] ?? 0) === 0) $cariRingkas = null;
     }
     View::render('packing/index', [
@@ -191,7 +196,7 @@ function act_packing_belanja(): void
 
     [$wScope, $aScope] = packing_scope($periodId, 'o');
     // v1.7.13: barang "tidak tersedia" tetap tampil (abu-abu, bisa dikembalikan) walau sudah tidak ditagih
-    $w = ["i.status <> 'batal'", 'i.deleted_at IS NULL', 'o.deleted_at IS NULL', $wScope, '(o.takeout = 0 OR o.tidak_ada = 1)', 'COALESCE(o.rs, 0) = 0'];   // v1.9.0: Ready Stock tidak ikut dibelanjakan
+    $w = ["i.status <> 'batal'", 'i.deleted_at IS NULL', 'o.deleted_at IS NULL', $wScope, 'o.trip_id = i.trip_id', '(o.takeout = 0 OR o.tidak_ada = 1)', 'COALESCE(o.rs, 0) = 0'];   // v1.9.0: Ready Stock tidak ikut dibelanjakan
     $a = $aScope;
     if ($q !== '') { $w[] = '(LOWER(o.item_name) LIKE ? OR LOWER(c.invoice_name) LIKE ?)'; $a[] = '%' . mb_strtolower($q) . '%'; $a[] = '%' . mb_strtolower($q) . '%'; }
     if ($tampil === 'belum') { $w[] = 'o.tidak_ada = 0'; $w[] = Belanja::belumSql('o'); }
@@ -274,7 +279,7 @@ function act_packing_belanja(): void
     // Mengikuti seluruh periode / trip yang dibuka (tidak ikut filter tampil / cari) — sama dengan angka ringkasan di atas.
     $pb = Belanja::pcsBelumSql('o');
     $dasarRinci = " FROM orders o JOIN invoices i ON i.id = o.invoice_id JOIN customers c ON c.id = o.customer_id
-                    WHERE o.deleted_at IS NULL AND o.takeout = 0 AND COALESCE(o.rs, 0) = 0 AND i.deleted_at IS NULL AND i.status <> 'batal' AND " . $wScope;
+                    WHERE o.deleted_at IS NULL AND o.takeout = 0 AND COALESCE(o.rs, 0) = 0 AND i.deleted_at IS NULL AND i.status <> 'batal' AND o.trip_id = i.trip_id AND " . $wScope;
     $rinciCust = Db::all("SELECT c.id AS cid, c.invoice_name, SUM($pb) AS pcs, SUM($pb * o.unit_price) AS nilai" . $dasarRinci . " GROUP BY c.id, c.invoice_name HAVING SUM($pb) > 0 ORDER BY nilai DESC, c.invoice_name LIMIT 12", $aScope);
     $rinciBarang = Db::all("SELECT MIN(o.item_name) AS nama, SUM($pb) AS pcs, SUM($pb * o.unit_price) AS nilai, COUNT(DISTINCT o.customer_id) AS jml_cust" . $dasarRinci . " GROUP BY LOWER(TRIM(o.item_name)) HAVING SUM($pb) > 0 ORDER BY nilai DESC, nama LIMIT 12", $aScope);
 
@@ -503,7 +508,8 @@ function packing_ringkas_invoice(int $invoiceId): array
     $r = Db::first("SELECT COUNT(*) AS n,
                            SUM(CASE WHEN prepared_at IS NOT NULL THEN 1 ELSE 0 END) AS siap,
                            SUM(CASE WHEN status = 'belum_dicek' THEN 1 ELSE 0 END) AS belum
-                    FROM orders WHERE invoice_id = ? AND deleted_at IS NULL", [$invoiceId]);
+                    FROM orders WHERE invoice_id = ? AND deleted_at IS NULL
+                      AND EXISTS (SELECT 1 FROM invoices i WHERE i.id = orders.invoice_id AND i.trip_id = orders.trip_id)", [$invoiceId]);
     $n = (int)($r['n'] ?? 0);
     $siap = (int)($r['siap'] ?? 0);
     $resi = $inv ? KirimRepo::resiSekarang($invoiceId) : '';
