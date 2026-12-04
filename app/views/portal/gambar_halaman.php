@@ -7,7 +7,7 @@ $hal = (array)($hasil['halaman'] ?? []);
   <h1>Gambar invoice</h1>
   <p class="muted" style="margin:0"><span class="mono"><?= e($inv['number']) ?></span> · <?= count($hal) ?> halaman</p>
   <div class="chips tombol-atas">
-    <a href="<?= e(Util::asset($hasil['pdf'])) ?>" download><?= Jr::ikon('unduh') ?> Unduh semua halaman (PDF)</a>
+    <a href="<?= e(url('portal/gambar', ['id' => $inv['id'], 'format' => 'pdf'])) ?>"><?= Jr::ikon('unduh') ?> Unduh semua halaman (PDF)</a>
   </div></div></div></section>
 <div class="w"><div class="kartu" style="padding:16px">
   <p class="muted" style="margin:0 0 12px">Invoice ini panjang, jadi gambarnya dibagi per halaman supaya tulisannya tetap jelas. Simpan halaman yang kamu perlukan, atau unduh PDF-nya sekaligus.</p>

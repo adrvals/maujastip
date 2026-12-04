@@ -92,7 +92,7 @@ class InvoiceImage
     }
 
     /** @return array{png:string,pdf:string} path relatif dari public/ */
-    public static function generate(int $invoiceId): array
+    public static function generate(int $invoiceId, bool $withPng = true): array
     {
         @set_time_limit(180);   // invoice berisi ratusan barang butuh waktu lebih lama dari batas bawaan hosting
         self::fonts();
@@ -150,13 +150,14 @@ class InvoiceImage
         }
         $halOk = true;
         foreach ($halLama as $pn) {
-            if (!is_file(PUBLIC_PATH . '/' . $pn) || !is_file(PUBLIC_PATH . '/' . preg_replace('/\.png$/', '.jpg', (string)$pn))) { $halOk = false; break; }
+            if (($withPng && !is_file(PUBLIC_PATH . '/' . $pn)) || !is_file(PUBLIC_PATH . '/' . preg_replace('/\.png$/', '.jpg', (string)$pn))) { $halOk = false; break; }
         }
-        if ($halOk && is_file($dirOut . '/' . $slug . '.png') && is_file($dirOut . '/' . $slug . '.jpg') && is_file($dirOut . '/' . $slug . '.pdf')
+        if ($halOk && (!$withPng || is_file($dirOut . '/' . $slug . '.png')) && is_file($dirOut . '/' . $slug . '.jpg') && is_file($dirOut . '/' . $slug . '.pdf')
             && (!$halLama || (string)$halLama[0] === 'uploads/invoices/' . $slug . '.png')) {
             $rel = 'uploads/invoices/' . $slug;
-            if ((string)$inv['png_path'] !== $rel . '.png' || (string)$inv['pdf_path'] !== $rel . '.pdf' || $halDipulihkan) {
-                Db::update('invoices', ['png_path' => $rel . '.png', 'pdf_path' => $rel . '.pdf', 'halaman' => $halLama ? json_encode($halLama) : ''], 'id = :id', ['id' => $invoiceId]);
+            $pngPath = is_file($dirOut . '/' . $slug . '.png') ? $rel . '.png' : '';
+            if ((string)$inv['png_path'] !== $pngPath || (string)$inv['pdf_path'] !== $rel . '.pdf' || $halDipulihkan) {
+                Db::update('invoices', ['png_path' => $pngPath, 'pdf_path' => $rel . '.pdf', 'halaman' => $halLama ? json_encode($halLama) : ''], 'id = :id', ['id' => $invoiceId]);
             }
             return ['png' => $rel . '.png', 'jpg' => $rel . '.jpg', 'pdf' => $rel . '.pdf', 'halaman' => self::daftarHalaman($halLama)];
         }
@@ -166,10 +167,11 @@ class InvoiceImage
         $n = count($items);
         $dirOut2 = $dirOut;
         Util::ensureDir($dirOut2);
-        $tulisHalaman = function ($im, string $dasar) use ($dirOut2): array {
+        if (!is_writable($dirOut2)) throw new RuntimeException('Folder penyimpanan invoice tidak bisa ditulis oleh web server.');
+        $tulisHalaman = function ($im, string $dasar) use ($dirOut2, $withPng): array {
             $png = $dirOut2 . '/' . $dasar . '.png'; $jpg = $dirOut2 . '/' . $dasar . '.jpg';
-            imagepng($im, $png, 6);
-            imagejpeg($im, $jpg, 88);
+            if ($withPng && !imagepng($im, $png, 6)) throw new RuntimeException('Gambar invoice gagal disimpan.');
+            if (!imagejpeg($im, $jpg, 88)) throw new RuntimeException('File sementara PDF invoice gagal disimpan.');
             return [$png, $jpg];
         };
         $kanvas = function (int $h) {
@@ -263,12 +265,14 @@ class InvoiceImage
         // ---- simpan ----
         $png = $halaman[0][0]; $jpg = $halaman[0][1];
         $pdf = $dirOut . '/' . $slug . '.pdf';
-        PdfWriter::fromJpegs(array_column($halaman, 1), $pdf, 'Invoice ' . $inv['number']);
+        if (!PdfWriter::fromJpegs(array_column($halaman, 1), $pdf, 'Invoice ' . $inv['number'])) {
+            throw new RuntimeException('PDF invoice gagal dibuat.');
+        }
 
         $relHal = [];
         if (count($halaman) > 1) foreach ($halaman as [$pp, $jj]) $relHal[] = 'uploads/invoices/' . basename($pp);
         Db::update('invoices', [
-            'png_path' => 'uploads/invoices/' . basename($png),
+            'png_path' => is_file($png) ? 'uploads/invoices/' . basename($png) : '',
             'pdf_path' => 'uploads/invoices/' . basename($pdf),
             'halaman'  => $relHal ? json_encode($relHal) : '',
             'updated_at' => Util::now(),

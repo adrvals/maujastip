@@ -15,9 +15,8 @@ $wa = Settings::get('wa_admin');
   <div class="chips tombol-atas">
     <details class="dl-menu"><summary><?= Jr::ikon('unduh') ?> Download Invoice</summary>
       <div class="dl-pil">
+        <a href="<?= e(url('portal/gambar', ['id' => $inv['id'], 'format' => 'pdf'])) ?>"><?= Jr::ikon('unduh') ?> Sebagai PDF</a>
         <a href="<?= e(url('portal/gambar', ['id' => $inv['id']])) ?>"><?= Jr::ikon('gambar') ?> Sebagai gambar</a>
-        <?php if ($inv['pdf_path'] && str_starts_with((string)$inv['pdf_path'], 'uploads/') && is_file(PUBLIC_PATH . '/' . $inv['pdf_path'])): ?>
-          <a href="<?= e(Util::asset($inv['pdf_path'])) ?>" download><?= Jr::ikon('unduh') ?> Sebagai PDF</a><?php endif; ?>
       </div></details>
     <?php $chatOk = Chat::aktif() && PortalAkun::sesiSah((int)$inv['customer_id']); ?>
     <?php if ($chatOk): ?><button type="button" class="w1" data-chat-buka><?= Jr::ikon('chat') ?> Chat dengan <?= e(Chat::nama()) ?></button>

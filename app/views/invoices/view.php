@@ -147,11 +147,12 @@
                 <?php else: ?>
                 <a class="btn ghost sm" href="<?= e(Util::asset($inv['png_path'])) ?>" target="_blank" download>⬇ Gambar</a>
                 <?php endif; ?>
-                <a class="btn ghost sm" href="<?= e(Util::asset($inv['pdf_path'])) ?>" target="_blank" download>⬇ PDF</a>
-              <?php else: ?>
+              <?php endif; ?>
+              <?php if (!empty($inv['pdf_path'])): ?><a class="btn ghost sm" href="<?= e(Util::asset($inv['pdf_path'])) ?>" target="_blank" download>⬇ PDF</a><?php endif; ?>
+              <?php if (empty($inv['png_path']) || empty($inv['pdf_path'])): ?>
                 <form method="post" action="<?= e(url('invoices/generate')) ?>" style="display:inline"><?= Util::csrfField() ?>
                   <input type="hidden" name="id" value="<?= (int)$inv['id'] ?>">
-                  <button class="btn ghost sm" type="submit">🖼 Buat Gambar &amp; PDF</button>
+                  <button class="btn ghost sm" type="submit"><?= empty($inv['png_path']) && !empty($inv['pdf_path']) ? '🖼 Buat gambar' : '🖼 Buat Gambar &amp; PDF' ?></button>
                 </form>
               <?php endif; ?>
             </div>

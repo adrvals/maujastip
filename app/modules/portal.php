@@ -364,7 +364,17 @@ function act_portal_gambar(): void
     portal_gerbang($cid);
 
     try {
-        $hasil = InvoiceImage::generate($id);
+        $pdfOnly = (string)Util::get('format', '') === 'pdf';
+        $hasil = InvoiceImage::generate($id, !$pdfOnly);
+        if ($pdfOnly) {
+            $berkas = PUBLIC_PATH . '/' . ltrim((string)($hasil['pdf'] ?? ''), '/');
+            if (!is_file($berkas)) throw new RuntimeException('PDF invoice gagal dibuat.');
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9_.-]/', '', $inv['number']) . '.pdf"');
+            header('Content-Length: ' . filesize($berkas));
+            readfile($berkas);
+            exit;
+        }
         // v1.9.2: invoice panjang dibagi per halaman A4 — tampilkan daftar halaman (unduh satu per satu) + PDF
         if (count((array)($hasil['halaman'] ?? [])) > 1) {
             View::render('portal/gambar_halaman', ['inv' => InvoiceRepo::full($id), 'hasil' => $hasil], 'Gambar invoice', 'layout/portal');

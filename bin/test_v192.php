@@ -218,15 +218,22 @@ uji('K1. Backup otomatis dibuat sekali per hari; dimatikan → tidak dibuat; rot
 echo "\n-- Gambar & PDF invoice panjang --\n";
 uji('G1. Invoice 120 barang → beberapa halaman A4 (PDF ikut), tiap halaman terbaca; invoice pendek tetap satu halaman', function () {
     if (!function_exists('imagecreatetruecolor') || !function_exists('imagettftext')) return 'LEWAT: GD / FreeType tidak tersedia';
+    $tag = bin2hex(random_bytes(4));
     $c = cust('UJI GAMBAR PANJANG');
-    for ($i = 1; $i <= 120; $i++) barang($c, 'BARANG UJI NOMOR ' . $i, 1 + $i % 3, 10000 + $i * 100);
+    for ($i = 1; $i <= 120; $i++) barang($c, 'BARANG UJI NOMOR ' . $i . ($i === 1 ? ' ' . $tag : ''), 1 + $i % 3, 10000 + $i * 100);
     $pendek = cust('UJI GAMBAR PENDEK'); barang($pendek, 'SATU BARANG', 1, 10000);
     $idP = (int)Db::val('SELECT id FROM invoices WHERE customer_id = ?', [$pendek], 0);
     $id = (int)Db::val('SELECT id FROM invoices WHERE customer_id = ?', [$c], 0);
-    $r = InvoiceImage::generate($id); $rp = InvoiceImage::generate($idP);
+    $r = InvoiceImage::generate($id, false); $rp = InvoiceImage::generate($idP);
     $pdf = file_get_contents(PUBLIC_PATH . '/' . $r['pdf']); preg_match_all('~/Type /Page /Parent~', $pdf, $m);
     $ukuran = getimagesize(PUBLIC_PATH . '/' . $r['jpg']);
-    $ok = count($r['halaman']) >= 3 && count($m[0]) === count($r['halaman']) && $ukuran[1] <= 1734 && count($rp['halaman']) <= 1;
+    $pngTidakAda = !is_file(PUBLIC_PATH . '/' . $r['png']) && (string)InvoiceRepo::find($id)['png_path'] === '';
+    foreach ($r['halaman'] as $h) if (is_file(PUBLIC_PATH . '/' . $h['png'])) $pngTidakAda = false;
+    $rGambar = InvoiceImage::generate($id);
+    $pngAda = is_file(PUBLIC_PATH . '/' . $rGambar['png']);
+    foreach ($rGambar['halaman'] as $h) if (!is_file(PUBLIC_PATH . '/' . $h['png'])) $pngAda = false;
+    $ok = count($r['halaman']) >= 3 && count($m[0]) === count($r['halaman']) && $ukuran[1] <= 1734
+        && count($rp['halaman']) <= 1 && $pngTidakAda && $pngAda && $rGambar['pdf'] === $r['pdf'];
     $lagi = InvoiceImage::generate($id);   // isi sama → berkas dipakai ulang
     return ($ok && $lagi['pdf'] === $r['pdf'] && count($lagi['halaman']) === count($r['halaman'])) ? true : json_encode([count($r['halaman']), count($m[0]), $ukuran, count($rp['halaman'])]);
 });
