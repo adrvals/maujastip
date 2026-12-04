@@ -63,8 +63,8 @@ $nav = [
     ['kirim',               'Pengiriman',              'truck',     'shipping',  $badgeCoNanti],
   ],
   'Keuangan' => [
-    ['bank',     'Mutasi bank',      'bank',     'bank',     $badgeMutasi],
-    ['bukti',    'Bukti bayar',      'invoice',  'payments', (int)$bCache['bukti']],
+    ['bukti',    'BUKTI BAYAR', 'invoice', 'payments', (int)$bCache['bukti'] + $badgeMutasi],
+    ['bank',     'Import & mutasi bank',   'bank',    'bank',     $badgeMutasi],
     ['payments', 'Pembayaran & DP',  'wallet',   'payments', 0],
     ['refund',   'Saldo refund',     'coins',    'payments', $badgeRefund],
     ['expenses', 'Pengeluaran',      'coins',    'expenses', 0],

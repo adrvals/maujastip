@@ -592,7 +592,7 @@ class InvoiceRepo
         else self::recalc($invoiceId);
         // v39: Bila customer yang sama jajan lagi di trip baru dan masih punya sisa kurang bayar di trip sebelumnya,
         // otomatis tarik sisa tanggungan itu ke kolom Tagihan Sebelumnya (prev_balance) di invoice baru ini.
-        try { self::autoTarikTanggunganLama($invoiceId); } catch (Throwable $e) { @error_log('autoTarikTanggunganLama: ' . $e->getMessage()); }
+        self::autoTarikTanggunganLama($invoiceId);
         // saldo trip sebelumnya (dari kelebihan bayar) otomatis memotong tagihan invoice baru
         PaymentRepo::autoPakaiSaldo($invoiceId);
     }
@@ -604,28 +604,37 @@ class InvoiceRepo
      */
     public static function autoTarikTanggunganLama(int $invoiceId): float
     {
-        $inv = self::find($invoiceId);
-        if (!$inv || $inv['status'] === 'batal' || !empty($inv['deleted_at'])) return 0.0;
-        $tripBaru = (int)($inv['trip_id'] ?? 0);
-        $cid = (int)($inv['customer_id'] ?? 0);
-        if ($tripBaru <= 0 || $cid <= 0 || (float)($inv['item_total'] ?? 0) <= 0.5) return 0.0;
+        if ($invoiceId <= 0) return 0.0;
+        return Db::transaction(function () use ($invoiceId) {
+            $cid = (int)Db::val('SELECT customer_id FROM invoices WHERE id = ?', [$invoiceId], 0);
+            if ($cid <= 0) return 0.0;
+            Db::val('SELECT id FROM customers WHERE id = ?' . Db::kunci(), [$cid], 0);
+            $invNow = Db::first('SELECT * FROM invoices WHERE id = ?' . Db::kunci(), [$invoiceId]);
+            if (!$invNow || $invNow['status'] === 'batal' || !empty($invNow['deleted_at'])) return 0.0;
+            $tripBaru = (int)($invNow['trip_id'] ?? 0);
+            if ($tripBaru <= 0 || (float)($invNow['item_total'] ?? 0) <= 0.5) return 0.0;
 
-        $gantungan = Db::all(
-            "SELECT * FROM invoices
-             WHERE customer_id = ? AND id < ? AND trip_id <> ? AND status <> 'batal' AND deleted_at IS NULL
-               AND total > 0.5 AND balance > 0.5
-             ORDER BY id ASC",
-            [$cid, $invoiceId, $tripBaru]
-        );
-        if (!$gantungan) return 0.0;
+            $invoiceTerbaru = (int)Db::val(
+                "SELECT id FROM invoices WHERE customer_id = ? AND status <> 'batal' AND deleted_at IS NULL
+                 ORDER BY id DESC LIMIT 1" . Db::kunci(),
+                [$cid],
+                0
+            );
+            if ($invoiceTerbaru !== $invoiceId) return 0.0;
 
-        return Db::transaction(function () use ($invoiceId, $cid, $tripBaru, $gantungan) {
-            $invNow = self::find($invoiceId);
-            if (!$invNow) return 0.0;
+            $gantungan = Db::all(
+                "SELECT * FROM invoices
+                 WHERE customer_id = ? AND id < ? AND trip_id <> ? AND status <> 'batal' AND deleted_at IS NULL
+                   AND total > 0.5 AND balance > 0.5
+                 ORDER BY id ASC" . Db::kunci(),
+                [$cid, $invoiceId, $tripBaru]
+            );
+            if (!$gantungan) return 0.0;
+
             $tambahanPrev = 0.0;
             $catatanList = [];
             foreach ($gantungan as $g) {
-                $lama = self::find((int)$g['id']);
+                $lama = $g;
                 if (!$lama || $lama['status'] === 'batal' || !empty($lama['deleted_at'])) continue;
                 $sisa = Util::idr((float)($lama['balance'] ?? 0));
                 if ($sisa <= 0.5) continue;

@@ -10,6 +10,7 @@ $idTripAktif   = (int)(TripKerja::id() ?: TripRepo::bawaan());
   <span class="badge b-merah">Keluar <?= rp($stat['db']) ?></span>
   <a class="btn" href="<?= e(url('bank/import')) ?>">⬆ Import Mutasi KlikBCA</a>
   <a class="btn ghost" href="<?= e(url('bank/import', ['jenis' => 'qris'])) ?>">⬆ Import Laporan QRIS</a>
+  <a class="btn ghost" href="<?= e(url('bukti')) ?>">🧾 BUKTI BAYAR (<?= (int)$stat['unmatched'] ?> belum cocok)</a>
 </div>
 
 <div class="alert alert-info" style="font-size:.85rem;margin-bottom:14px">

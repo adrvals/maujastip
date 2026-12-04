@@ -204,9 +204,9 @@ class BuktiBayar
     public static function kandidatMutasi(array $p): array
     {
         $tgl = (string)($p['paid_date'] ?? Util::today());
-        $baris = Db::all("SELECT * FROM bank_transactions WHERE direction = 'CR' AND status = 'unmatched'
+        $baris = Db::all("SELECT * FROM bank_transactions WHERE direction = 'CR' AND status = 'unmatched' AND trip_id = ?
                         AND ABS(amount - ?) < 0.5 AND tx_date BETWEEN ? AND ? ORDER BY tx_date DESC, id DESC LIMIT 8",
-            [(float)$p['amount'], Util::addDays($tgl, -4), Util::addDays($tgl, 5)]);
+            [(int)($p['trip_id'] ?? 0), (float)$p['amount'], Util::addDays($tgl, -4), Util::addDays($tgl, 5)]);
         // Seberapa mirip nama di mutasi dengan nama customer / nama pengirim di bukti — supaya admin tidak
         // mencocokkan uang orang lain ke customer ini. Hanya petunjuk: keputusan tetap di admin.
         $nama = [];
@@ -217,13 +217,85 @@ class BuktiBayar
         }
         if (!empty($p['sender_name'])) $nama[] = (string)$p['sender_name'];
         foreach ($baris as &$b) {
+            $b['existing_payment_id'] = 0;
             $b['mirip'] = 0.0;
             $pengirim = trim((string)($b['sender_name'] ?: $b['description']));
             foreach ($nama as $n) if (trim($n) !== '' && $pengirim !== '') $b['mirip'] = max($b['mirip'], Util::similarPct($n, $pengirim));
         }
         unset($b);
+
+        $sudahDicatat = Db::all("SELECT bt.*, py.id AS existing_payment_id, py.invoice_id AS existing_invoice_id,
+                                    i.number AS existing_invoice_number, py.amount AS existing_payment_amount,
+                                    (SELECT p2.id FROM payment_proofs p2 WHERE p2.payment_id = py.id AND p2.status = 'disetujui'
+                                     ORDER BY p2.id LIMIT 1) AS existing_proof_id
+                                 FROM payments py
+                                 JOIN bank_transactions bt ON bt.id = py.bank_tx_id
+                                 LEFT JOIN invoices i ON i.id = py.invoice_id
+                                 WHERE py.customer_id = ? AND ABS(py.amount - ?) < 0.5 AND py.voided_at IS NULL
+                                   AND bt.direction = 'CR' AND bt.tx_date BETWEEN ? AND ?
+                                   AND py.trip_id = ? AND bt.trip_id = ?
+                                 ORDER BY bt.tx_date DESC, py.id DESC LIMIT 8",
+            [(int)($p['customer_id'] ?? 0), (float)$p['amount'], Util::addDays($tgl, -4), Util::addDays($tgl, 5),
+             (int)($p['trip_id'] ?? 0), (int)($p['trip_id'] ?? 0)]);
+        $sudahDicatatIds = [];
+        foreach ($sudahDicatat as &$b) {
+            $b['existing_payment_id'] = (int)$b['existing_payment_id'];
+            $b['existing_invoice_matches'] = empty($p['invoice_id'])
+                || (int)($b['existing_invoice_id'] ?? 0) === (int)$p['invoice_id'];
+            $b['mirip'] = 0.0;
+            $pengirim = trim((string)($b['sender_name'] ?: $b['description']));
+            foreach ($nama as $n) if (trim($n) !== '' && $pengirim !== '') $b['mirip'] = max($b['mirip'], Util::similarPct($n, $pengirim));
+            $sudahDicatatIds[(int)$b['id']] = true;
+        }
+        unset($b);
+        $baris = array_values(array_filter($baris, fn($b) => !isset($sudahDicatatIds[(int)$b['id']])));
         usort($baris, fn($x, $y) => $y['mirip'] <=> $x['mirip']);
-        return $baris;
+        return array_merge($sudahDicatat, $baris);
+    }
+
+    /** Kaitkan bukti customer ke pembayaran yang sudah tercatat dari mutasi yang sama. */
+    public static function hubungkanKePembayaran(int $proofId, int $paymentId): int
+    {
+        return (int)Db::transaction(function () use ($proofId, $paymentId) {
+            Db::val('SELECT id FROM payment_proofs WHERE id = ?' . Db::kunci(), [$proofId], 0);
+            $p = self::find($proofId);
+            $payment = PaymentRepo::find($paymentId);
+            if (!$p || !in_array((string)$p['status'], ['menunggu', 'diakui'], true) || !empty($p['payment_id'])) {
+                throw new RuntimeException('Bukti ini sudah diproses atau sudah ditautkan.');
+            }
+            if (!$payment || !empty($payment['voided_at']) || (int)$payment['bank_tx_id'] <= 0) {
+                throw new RuntimeException('Pembayaran aktif dari mutasi bank tidak ditemukan.');
+            }
+            if ((int)$payment['customer_id'] !== (int)$p['customer_id']
+                || abs((float)$payment['amount'] - (float)$p['amount']) >= 0.5
+                || (int)$payment['trip_id'] !== (int)$p['trip_id']
+                || (!empty($p['invoice_id']) && (int)($payment['invoice_id'] ?? 0) !== (int)$p['invoice_id'])) {
+                throw new RuntimeException('Bukti dan pembayaran tidak cocok pada customer, nominal, trip, atau invoice.');
+            }
+            $tx = Db::first('SELECT * FROM bank_transactions WHERE id = ?', [(int)$payment['bank_tx_id']]);
+            $tgl = (string)($p['paid_date'] ?? '');
+            if (!$tx || (string)$tx['direction'] !== 'CR'
+                || (int)$tx['trip_id'] !== (int)$p['trip_id']
+                || (float)$tx['amount'] + 0.5 < (float)$payment['amount']
+                || (string)$tx['tx_date'] < Util::addDays($tgl, -4)
+                || (string)$tx['tx_date'] > Util::addDays($tgl, 5)) {
+                throw new RuntimeException('Mutasi bank pada pembayaran tidak cocok dengan tanggal/nominal bukti.');
+            }
+            if ((int)Db::val("SELECT COUNT(*) FROM payment_proofs WHERE payment_id = ? AND status = 'disetujui' AND id <> ?",
+                [$paymentId, $proofId], 0) > 0) {
+                throw new RuntimeException('Pembayaran ini sudah memiliki bukti customer lain yang tercatat.');
+            }
+            $now = Util::now();
+            $n = Db::run("UPDATE payment_proofs SET status = 'disetujui', payment_id = ?, bank_tx_id = ?,
+                          reviewed_by = ?, reviewed_at = ?, updated_at = ?
+                          WHERE id = ? AND status IN ('menunggu','diakui') AND (payment_id IS NULL OR payment_id = 0)",
+                [$paymentId, (int)$payment['bank_tx_id'], Auth::username(), $now, $now, $proofId])->rowCount();
+            if ($n !== 1) throw new RuntimeException('Bukti sudah berubah; muat ulang halaman lalu cek statusnya.');
+            Audit::log('bukti_bayar_dihubungkan', 'payment_proof', $proofId, null,
+                ['payment_id' => $paymentId, 'bank_tx_id' => (int)$payment['bank_tx_id']],
+                'Bukti customer ditautkan ke pembayaran yang sudah tercatat; tidak membuat pembayaran baru');
+            return $paymentId;
+        });
     }
 
     /**
@@ -244,7 +316,20 @@ class BuktiBayar
             $inv = $invId ? InvoiceRepo::find($invId) : null;
             $jenis = ($inv && $jumlah + 0.5 >= (float)$inv['balance'] && (float)$inv['balance'] > 0) ? 'pelunasan' : ($inv ? 'sebagian' : 'dp');
             $bankTx = (int)($d['bank_tx_id'] ?? 0);
-            if ($bankTx && !Db::val("SELECT COUNT(*) FROM bank_transactions WHERE id = ? AND direction = 'CR'", [$bankTx], 0)) throw new RuntimeException('Mutasi yang dipilih bukan uang masuk.');
+            if (!$bankTx && empty($d['konfirmasi_pembayaran_baru'])
+                && Db::val("SELECT COUNT(*) FROM payments py JOIN bank_transactions bt ON bt.id = py.bank_tx_id
+                            WHERE py.customer_id = ? AND ABS(py.amount - ?) < 0.5 AND py.voided_at IS NULL
+                              AND bt.direction = 'CR' AND bt.tx_date BETWEEN ? AND ?
+                              AND py.trip_id = ? AND bt.trip_id = ?",
+                    [(int)$p['customer_id'], (float)$p['amount'], Util::addDays((string)$p['paid_date'], -4), Util::addDays((string)$p['paid_date'], 5),
+                     (int)$p['trip_id'], (int)$p['trip_id']], 0)) {
+                throw new RuntimeException('Pembayaran dengan nominal dan tanggal serupa sudah tercatat dari mutasi bank. Tautkan bukti ke pembayaran tersebut, atau konfirmasi bahwa ini transfer yang berbeda.');
+            }
+            if ($bankTx) {
+                $tx = Db::first("SELECT id, direction, trip_id FROM bank_transactions WHERE id = ?", [$bankTx]);
+                if (!$tx || (string)$tx['direction'] !== 'CR') throw new RuntimeException('Mutasi yang dipilih bukan uang masuk.');
+                if ((int)$tx['trip_id'] !== (int)$p['trip_id']) throw new RuntimeException('Mutasi berada di buku trip lain. Pilih mutasi dari trip yang sama.');
+            }
             $payId = PaymentRepo::record([
                 'customer_id' => (int)$p['customer_id'], 'invoice_id' => $invId ?: null, 'bank_tx_id' => $bankTx ?: null,
                 'amount' => $jumlah, 'kind' => $jenis, 'method' => (string)($d['method'] ?? 'BCA'),

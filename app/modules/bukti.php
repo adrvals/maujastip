@@ -30,6 +30,9 @@ function act_bukti_index(): void
     foreach ($rows as &$r) {
         $r['kembar'] = BuktiBayar::kembar($r);
         $r['mutasi'] = in_array($r['status'], ['menunggu', 'diakui'], true) ? BuktiBayar::kandidatMutasi($r) : [];
+        $r['pembayaran_cocok'] = array_values(array_filter($r['mutasi'], fn($m) => !empty($m['existing_payment_id'])));
+        $r['mutasi_baru'] = array_values(array_filter($r['mutasi'], fn($m) => empty($m['existing_payment_id'])));
+        $r['pembayaran'] = $r['status'] === 'disetujui' && !empty($r['payment_id']) ? PaymentRepo::find((int)$r['payment_id']) : null;
         $r['banding'] = BuktiBayar::banding($r);
     }
     unset($r);
@@ -37,6 +40,7 @@ function act_bukti_index(): void
     View::render('bukti/index', [
         'rows' => $rows, 'status' => $status, 'urut' => $urut, 'q' => $q, 'page' => $page, 'per' => $per, 'total' => $total,
         'semuaTrip' => $semuaTrip,
+        'mutasiBelumCocok' => (int)Db::val("SELECT COUNT(*) FROM bank_transactions WHERE direction = 'CR' AND status = 'unmatched' AND trip_id = ?", [$tk], 0),
         'hitung' => [
             'menunggu'  => $semuaTrip ? (int)Db::val("SELECT COUNT(*) FROM payment_proofs WHERE status = 'menunggu'", [], 0) : BuktiBayar::jumlahMenunggu($tk),
             'diakui'    => $semuaTrip ? BuktiBayar::jumlahDiakui() : BuktiBayar::jumlahDiakui($tk),
@@ -44,7 +48,7 @@ function act_bukti_index(): void
             'ditolak'   => (int)Db::val("SELECT COUNT(*) FROM payment_proofs WHERE status = 'ditolak' AND trip_id = ?", [$tk], 0),
         ],
         'metode' => PaymentRepo::metode(),
-    ], 'Bukti Bayar Customer');
+    ], 'BUKTI BAYAR');
 }
 
 /** Tampilkan gambar bukti — hanya untuk admin yang berhak (berkas ada di luar folder publik). */
@@ -69,10 +73,21 @@ function act_bukti_setujui(): void
         BuktiBayar::setujui($id, [
             'amount' => Util::post('amount', 0), 'paid_at' => Util::post('paid_at', Util::today()),
             'method' => Util::post('method', 'BCA'), 'bank_tx_id' => (int)Util::post('bank_tx_id', 0),
+            'konfirmasi_pembayaran_baru' => (bool)Util::post('konfirmasi_pembayaran_baru', false),
         ]);
         Util::flash('ok', 'Bukti diterima dan pembayaran sudah dicatat ✓');
     } catch (Throwable $ex) { Util::flash('error', e($ex->getMessage())); }
     Util::redirect(url('bukti'));
+}
+
+function act_bukti_tautkan(): void
+{
+    if (!Util::isPost()) Util::redirect(url('bukti'));
+    try {
+        $paymentId = BuktiBayar::hubungkanKePembayaran((int)Util::post('proof_id', 0), (int)Util::post('payment_id', 0));
+        Util::flash('ok', 'Bukti customer ditautkan ke pembayaran #' . $paymentId . '. Tidak ada pembayaran baru yang dicatat.');
+    } catch (Throwable $ex) { Util::flash('error', e($ex->getMessage())); }
+    Util::back(url('bukti'));
 }
 
 function act_bukti_tolak(): void

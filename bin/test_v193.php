@@ -111,6 +111,127 @@ uji('L3. Pembayaran dibatalkan → bukti bayar yang disetujui kembali menunggu',
     $r = Db::first('SELECT status, payment_id FROM payment_proofs WHERE id = ?', [$bid]);
     return $r['status'] === 'menunggu' && empty($r['payment_id']) ? true : json_encode($r);
 });
+uji('B1. Bukti customer ditautkan ke pembayaran mutasi tanpa membuat pembayaran kedua', function () {
+    $c = cust('BUKTI MUTASI A'); $o = barang($c, 'Mutasi bukti', 1, 100000); $iid = (int)OrderRepo::find($o)['invoice_id'];
+    $trip = (int)InvoiceRepo::find($iid)['trip_id'];
+    $tx = Db::insert('bank_transactions', ['fingerprint' => md5('bukti-mutasi-' . microtime()), 'account' => 'T',
+        'tx_date' => Util::today(), 'description' => 'TRANSFER BUKTI UJI', 'sender_name' => 'BUKTI MUTASI A',
+        'amount' => 50000, 'direction' => 'CR', 'balance_after' => 0, 'status' => 'unmatched', 'pending' => 0,
+        'imported_at' => Util::now(), 'trip_id' => $trip]);
+    $pid = PaymentRepo::record(['customer_id' => $c, 'invoice_id' => $iid, 'bank_tx_id' => $tx, 'amount' => 50000,
+        'kind' => 'dp', 'method' => 'BCA', 'paid_at' => Util::today()]);
+    $proof = Db::insert('payment_proofs', ['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 50000,
+        'paid_date' => Util::today(), 'status' => 'menunggu', 'created_at' => Util::now(), 'updated_at' => Util::now(), 'trip_id' => $trip]);
+    $foreignTrip = Db::insert('trips', ['name' => 'TRIP LAIN BUKTI UJI', 'code' => 'BM' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6)),
+        'active' => 1, 'created_at' => Util::now()]);
+    Db::insert('bank_transactions', ['fingerprint' => md5('bukti-mutasi-lain-' . microtime()), 'account' => 'T',
+        'tx_date' => Util::today(), 'description' => 'TRANSFER TRIP LAIN', 'sender_name' => 'BUKTI MUTASI A',
+        'amount' => 50000, 'direction' => 'CR', 'balance_after' => 0, 'status' => 'unmatched', 'pending' => 0,
+        'imported_at' => Util::now(), 'trip_id' => $foreignTrip]);
+    $candidates = BuktiBayar::kandidatMutasi(BuktiBayar::find($proof));
+    if (count($candidates) !== 1 || (int)$candidates[0]['existing_payment_id'] !== $pid) return 'pembayaran bank tidak muncul sebagai kandidat';
+    $before = (int)Db::val('SELECT COUNT(*) FROM payments', [], 0);
+    if (BuktiBayar::hubungkanKePembayaran($proof, $pid) !== $pid) return 'id pembayaran hasil taut salah';
+    $linked = BuktiBayar::find($proof);
+    if ($linked['status'] !== 'disetujui' || (int)$linked['payment_id'] !== $pid || (int)$linked['bank_tx_id'] !== $tx) return 'relasi bukti tidak tersimpan';
+    return (int)Db::val('SELECT COUNT(*) FROM payments', [], 0) === $before ? true : 'tautan menambah baris pembayaran';
+});
+uji('B2. Bukti kedua tidak boleh mencatat ulang pembayaran mutasi yang sama tanpa konfirmasi', function () {
+    $c = cust('BUKTI MUTASI B'); $o = barang($c, 'Mutasi guard', 1, 100000); $iid = (int)OrderRepo::find($o)['invoice_id'];
+    $trip = (int)InvoiceRepo::find($iid)['trip_id'];
+    $tx = Db::insert('bank_transactions', ['fingerprint' => md5('bukti-guard-' . microtime()), 'account' => 'T',
+        'tx_date' => Util::today(), 'description' => 'TRANSFER GUARD UJI', 'sender_name' => 'BUKTI MUTASI B',
+        'amount' => 50000, 'direction' => 'CR', 'balance_after' => 0, 'status' => 'unmatched', 'pending' => 0,
+        'imported_at' => Util::now(), 'trip_id' => $trip]);
+    $pid = PaymentRepo::record(['customer_id' => $c, 'invoice_id' => $iid, 'bank_tx_id' => $tx, 'amount' => 50000,
+        'kind' => 'dp', 'method' => 'BCA', 'paid_at' => Util::today()]);
+    Db::insert('payment_proofs', ['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 50000, 'paid_date' => Util::today(),
+        'status' => 'disetujui', 'payment_id' => $pid, 'bank_tx_id' => $tx, 'created_at' => Util::now(), 'updated_at' => Util::now(), 'trip_id' => $trip]);
+    $proof = Db::insert('payment_proofs', ['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 50000,
+        'paid_date' => Util::today(), 'status' => 'menunggu', 'created_at' => Util::now(), 'updated_at' => Util::now(), 'trip_id' => $trip]);
+    $before = (int)Db::val('SELECT COUNT(*) FROM payments', [], 0);
+    try { BuktiBayar::setujui($proof, ['amount' => 50000, 'paid_at' => Util::today(), 'method' => 'BCA']); }
+    catch (RuntimeException $e) {
+        return (int)Db::val('SELECT COUNT(*) FROM payments', [], 0) === $before
+            && BuktiBayar::find($proof)['status'] === 'menunggu' ? true : 'penolakan tidak rollback';
+    }
+    return 'pembayaran kedua berhasil dicatat';
+});
+uji('B3. Bukti pending yang cocok dengan mutasi tampil di baris pembayaran yang sama', function () {
+    $c = cust('BUKTI PORTAL C'); $o = barang($c, 'Portal bukti mutasi', 1, 100000); $iid = (int)OrderRepo::find($o)['invoice_id'];
+    $trip = (int)InvoiceRepo::find($iid)['trip_id'];
+    $tx = Db::insert('bank_transactions', ['fingerprint' => md5('portal-bukti-' . microtime()), 'account' => 'T',
+        'tx_date' => Util::today(), 'description' => 'TRANSFER VELYANI', 'sender_name' => 'VELYANI',
+        'amount' => 25000, 'direction' => 'CR', 'balance_after' => 0, 'status' => 'unmatched', 'pending' => 0,
+        'imported_at' => Util::now(), 'trip_id' => $trip]);
+    PaymentRepo::record(['customer_id' => $c, 'invoice_id' => $iid, 'bank_tx_id' => $tx, 'amount' => 25000,
+        'kind' => 'dp', 'method' => 'BCA', 'sender_name' => 'VELYANI', 'paid_at' => Util::today()]);
+    Db::insert('payment_proofs', ['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 25000, 'paid_date' => Util::today(),
+        'sender_name' => 'Velyani', 'status' => 'menunggu', 'created_at' => Util::now(), 'updated_at' => Util::now(), 'trip_id' => $trip]);
+    $inv = InvoiceRepo::full($iid);
+    $html = View::capture('portal/_rincian_bayar', ['inv' => $inv, 'buktiDaftar' => BuktiBayar::untukInvoice($c, $iid, 6), 'terbuka' => true]);
+    $ringkas = str_contains($html, 'Rincian pembayaran masuk (1)');
+    $buktiSatuBaris = str_contains($html, 'Bukti customer juga diunggah');
+    $satuBaris = substr_count($html, '<td class="tg">') === 1;
+    return $ringkas && $buktiSatuBaris && $satuBaris ? true
+        : 'baris=' . (int)$ringkas . ', bukti=' . (int)$buktiSatuBaris . ', tanggal=' . substr_count($html, '<td class="tg">');
+});
+uji('D1. Tanggungan trip lama berpindah satu kali ke invoice trip terbaru dan saldo invoice lama menjadi nol', function () {
+    $kode = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+    $tripLama = Db::insert('trips', ['name' => 'TRIP UTANG LAMA ' . $kode, 'code' => 'UL' . $kode, 'active' => 1, 'created_at' => Util::now()]);
+    $tripBaru = Db::insert('trips', ['name' => 'TRIP UTANG BARU ' . $kode, 'code' => 'UB' . $kode, 'active' => 1, 'created_at' => Util::now()]);
+    $c = cust('UTANG OTOMATIS ' . $kode);
+    $oLama = OrderRepo::add($c, ['item_name' => 'Tagihan trip lama', 'qty' => 1, 'unit_price' => 80000, 'trip_id' => $tripLama]);
+    $invoiceLama = (int)OrderRepo::find($oLama)['invoice_id'];
+    $oBaru = OrderRepo::add($c, ['item_name' => 'Order trip baru', 'qty' => 1, 'unit_price' => 20000, 'trip_id' => $tripBaru]);
+    $invoiceBaru = (int)OrderRepo::find($oBaru)['invoice_id'];
+    InvoiceRepo::touchAfterChange($invoiceBaru, 'uji pemanggilan ulang');
+    $lama = InvoiceRepo::find($invoiceLama); $baru = InvoiceRepo::find($invoiceBaru);
+    $penyesuaian = (int)Db::val("SELECT COUNT(*) FROM payments WHERE invoice_id = ? AND method = 'penyesuaian' AND amount > 0 AND voided_at IS NULL", [$invoiceLama], 0);
+    return abs((float)$lama['balance']) < 0.5 && abs((float)$lama['paid'] - (float)$lama['total']) < 0.5
+        && abs((float)$baru['prev_balance'] - 80000) < 0.5 && $penyesuaian === 1 ? true
+        : json_encode(['old_balance' => $lama['balance'], 'old_paid' => $lama['paid'], 'old_total' => $lama['total'], 'new_prev_balance' => $baru['prev_balance'], 'adjustments' => $penyesuaian]);
+});
+uji('D2. Penambahan order pada invoice lama tidak menarik utang; utang masuk ke invoice aktif terbaru', function () {
+    $kode = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+    $tripLama = Db::insert('trips', ['name' => 'TRIP SUMBER ' . $kode, 'code' => 'TS' . $kode, 'active' => 1, 'created_at' => Util::now()]);
+    $tripTengah = Db::insert('trips', ['name' => 'TRIP TENGAH ' . $kode, 'code' => 'TT' . $kode, 'active' => 1, 'created_at' => Util::now()]);
+    $tripTerbaru = Db::insert('trips', ['name' => 'TRIP TERBARU ' . $kode, 'code' => 'TR' . $kode, 'active' => 1, 'created_at' => Util::now()]);
+    $c = cust('UTANG TERBARU ' . $kode); $period = (int)Periods::current()['id'];
+    $oLama = OrderRepo::add($c, ['item_name' => 'Tagihan sumber', 'qty' => 1, 'unit_price' => 40000, 'trip_id' => $tripLama]);
+    $invoiceLama = (int)OrderRepo::find($oLama)['invoice_id'];
+    $invoiceTengah = InvoiceRepo::ensureForCustomer($c, $period, $tripTengah);
+    $invoiceTerbaru = InvoiceRepo::ensureForCustomer($c, $period, $tripTerbaru);
+    OrderRepo::add($c, ['item_name' => 'Order trip tengah', 'qty' => 1, 'unit_price' => 5000, '_invoice_id' => $invoiceTengah]);
+    $belumDipindah = InvoiceRepo::find($invoiceLama);
+    if (abs((float)$belumDipindah['balance'] - 40000) > 0.5 || abs((float)InvoiceRepo::find($invoiceTengah)['prev_balance']) > 0.5) {
+        return 'utang berpindah ke invoice tengah, bukan menunggu invoice terbaru';
+    }
+    OrderRepo::add($c, ['item_name' => 'Order trip terbaru', 'qty' => 1, 'unit_price' => 10000, '_invoice_id' => $invoiceTerbaru]);
+    $lama = InvoiceRepo::find($invoiceLama); $tengah = InvoiceRepo::find($invoiceTengah); $terbaru = InvoiceRepo::find($invoiceTerbaru);
+    return abs((float)$lama['balance']) < 0.5 && abs((float)$tengah['balance']) < 0.5
+        && abs((float)$terbaru['prev_balance'] - 45000) < 0.5 ? true
+        : json_encode(['old_balance' => $lama['balance'], 'middle_balance' => $tengah['balance'], 'new_prev_balance' => $terbaru['prev_balance']]);
+});
+uji('D3. Konfirmasi jadikan saldo membersihkan lebih bayar invoice lama dan menyimpan saldo sekali', function () {
+    $c = cust('KONFIRMASI SALDO'); $o = barang($c, 'Lebih bayar jadi saldo', 1, 10000); $iid = (int)OrderRepo::find($o)['invoice_id'];
+    PaymentRepo::record(['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 25000, 'kind' => 'dp', 'method' => 'BCA', 'paid_at' => Util::today()]);
+    $r = PaymentRepo::jadikanSaldoTrip($iid, 'uji konfirmasi saldo');
+    $inv = InvoiceRepo::find($iid);
+    return abs((float)$inv['balance']) < 0.5 && PaymentRepo::overpayAmount($iid) < 0.5
+        && abs(PaymentRepo::saldoTrip($c) - 15000) < 0.5 && abs((float)$r['amount'] - 15000) < 0.5 ? true
+        : json_encode(['balance' => $inv['balance'], 'overpay' => PaymentRepo::overpayAmount($iid), 'saldo' => PaymentRepo::saldoTrip($c), 'result' => $r]);
+});
+uji('D4. Konfirmasi refund membersihkan lebih bayar invoice lama dan tidak menyisakan saldo aktif', function () {
+    $c = cust('KONFIRMASI REFUND'); $o = barang($c, 'Lebih bayar refund', 1, 10000); $iid = (int)OrderRepo::find($o)['invoice_id'];
+    PaymentRepo::record(['customer_id' => $c, 'invoice_id' => $iid, 'amount' => 25000, 'kind' => 'dp', 'method' => 'BCA', 'paid_at' => Util::today()]);
+    PaymentRepo::resolveOverpay($iid, 'refund', 'uji refund selesai');
+    $inv = InvoiceRepo::find($iid);
+    $refunded = (int)Db::val("SELECT COUNT(*) FROM store_credits WHERE customer_id = ? AND kind = 'refund' AND status = 'selesai'", [$c], 0);
+    return abs((float)$inv['balance']) < 0.5 && PaymentRepo::overpayAmount($iid) < 0.5
+        && PaymentRepo::creditBalance($c) < 0.5 && $refunded === 1 ? true
+        : json_encode(['balance' => $inv['balance'], 'overpay' => PaymentRepo::overpayAmount($iid), 'credit' => PaymentRepo::creditBalance($c), 'refund_rows' => $refunded]);
+});
 uji('L4. Tanggal bayar tidak valid diganti hari ini; format d/m/Y dikenali', function () {
     return Util::tanggalValid('2026-02-30') === Util::today() && Util::tanggalValid('16/10/2026') === '2026-10-16' && Util::tanggalValid('2026-10-16') === '2026-10-16' && Util::tanggalValid('') === Util::today() ? true : 'salah';
 });
