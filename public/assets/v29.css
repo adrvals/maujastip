@@ -1,0 +1,114 @@
+/* ===================================================================
+   v29 — tambahan tampilan portal customer (dimuat sesudah soft.css)
+   =================================================================== */
+
+/* ---- (5) Akun saya: M-POINT & Saldo jadi dua kotak ringkas bersebelahan ---- */
+.dompet{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.dompet.satu{grid-template-columns:1fr}
+.dompet-kotak{padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dk-poin{background:linear-gradient(135deg,#F1EFFD,#FFF1E8)}
+.dk-saldo{background:linear-gradient(135deg,#ECFDF5,#F0FDFA);border:1.5px solid #A7F3D0}
+.dk-label{font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.dk-poin .dk-label{color:var(--p)}.dk-saldo .dk-label{color:#047857}
+.dk-angka{display:flex;align-items:baseline;gap:4px;min-width:0;flex-wrap:wrap}
+.dk-angka b{font-size:clamp(1.25rem,5.2vw,1.9rem);line-height:1.1;font-weight:800;word-break:break-word}
+.dk-poin .dk-angka b{color:var(--p)}.dk-saldo .dk-angka b{color:#065F46}
+.dk-angka small{font-weight:700;font-size:.8rem}
+.dk-ket{font-size:.76rem;color:var(--muted);line-height:1.3}
+.dk-saldo .dk-ket{color:#047857}
+.dk-merah{color:#C2272D!important;font-weight:600}
+.dk-aksi{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.dk-btn{min-height:34px!important;padding:6px 12px!important;font-size:.8rem!important}
+.dk-link{font-weight:700;font-size:.82rem;color:var(--p)}
+.dk-saldo .dk-link{color:#047857}
+.saldo-rinci{margin-top:10px;padding:12px 16px}
+.saldo-rinci>summary{cursor:pointer;font-weight:700;font-size:.86rem;color:#065F46}
+.saldo-baris{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#F7FBF9;padding:8px 12px;border-radius:10px;font-size:.84rem}
+@media (max-width:380px){.dompet{gap:8px}.dompet-kotak{padding:12px}.dk-btn{width:100%;justify-content:center}}
+
+/* ---- (6) menu atas laptop: nama toko tidak terpotong, menu berlebih masuk "Lainnya ▾" ---- */
+@media (min-width:1181px){
+  .navwrap .brand{flex:0 0 auto}
+  .navwrap .menu{flex:1 1 auto;min-width:0;align-items:center}
+}
+.menu-lain{position:relative;display:inline-flex}
+.menu-lain[hidden]{display:none}
+.ml-tbl{border:0;background:none;font:inherit;padding:8px 14px;border-radius:999px;font-size:.86rem;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.ml-tbl:hover,.ml-tbl[aria-expanded=true]{background:var(--pl);color:var(--p)}
+.ml-tbl.on{background:var(--pl);color:var(--p)}
+.ml-isi{position:absolute;top:calc(100% + 8px);left:0;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(30,33,80,.14);padding:6px;display:flex;flex-direction:column;z-index:60}
+.ml-isi[hidden]{display:none}
+.ml-isi a{padding:10px 14px!important;border-radius:12px!important;white-space:nowrap}
+.ml-isi a:hover{background:var(--bg)}
+
+/* ---- (7) Rincian pembayaran masuk ---- */
+/* baris "Sisa tagihan" dulu memakai kelas .hasil yang bentrok dengan kotak hasil pencarian (max-width 470px) → angkanya tidak sejajar */
+.rb-hitung .rb-hasil{display:flex;justify-content:space-between;gap:12px;border-top:1px dashed var(--line);margin-top:6px;padding:9px 0 4px;font-weight:800;color:var(--p);font-size:.88rem}
+/* semua layar (HP & laptop): status (✓ Diterima / Pending / Ditolak) tampil di sebelah jenis pembayaran (BCA, QRIS, dll), dan kolom Jumlah rata kanan sejajar total */
+.rb-tabel th.c,.rb-tabel td.c{display:none}
+.rb-tabel td.r,.rb-tabel th.r{padding-right:14px!important;text-align:right;white-space:nowrap}
+.rb-tabel td{vertical-align:top}
+.bs-inline{display:inline-flex!important;align-items:center;gap:3px;padding:2px 8px 2px 6px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle;white-space:nowrap;line-height:1.2}
+.bs-inline svg{width:13px;height:13px;flex-shrink:0}
+.bs-inline.bs-ok{background:#E3F6EF;color:#12775A}
+.bs-inline.bs-pending{background:#FFF1D6;color:#8A5C06}
+.bs-inline.bs-tolak{background:#FDE7E7;color:#B02F22}
+
+/* ---- (3) pop-up lengkapi alamat ---- */
+html.lk-buka,html.lk-buka body{overflow:hidden}
+.lk-latar{position:fixed;inset:0;z-index:200;background:rgba(20,22,60,.45);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.lk-latar[hidden]{display:none}
+.lk-kotak{position:relative;background:#fff;border-radius:22px;box-shadow:0 30px 70px rgba(20,22,60,.3);width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto;padding:22px 20px 18px;animation:lk-muncul .18s ease-out}
+@keyframes lk-muncul{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.lk-kotak h3{margin:6px 0 4px;font-size:1.08rem;line-height:1.3}
+.lk-kotak p{margin:0 0 12px;font-size:.86rem}
+.lk-ikon{width:46px;height:46px;border-radius:50%;background:#E1F6EA;display:grid;place-items:center;font-size:1.35rem}
+.lk-tutup{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);font-size:1.3rem;line-height:1;cursor:pointer;color:var(--muted)}
+.lk-f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.lk-f label{font-weight:700;font-size:.84rem}
+.lk-f input,.lk-f textarea{width:100%;font:inherit;font-size:16px;padding:11px 13px;border-radius:12px;border:1.5px solid #F2B8C2;background:#FFF8F9}
+.lk-f input:focus,.lk-f textarea:focus{outline:none;border-color:var(--p);background:#fff}
+.lk-f small{font-size:.76rem}
+.lk-wajib{color:#E0556A}
+.lk-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.lk-aksi .btn{flex:1 1 auto;justify-content:center}
+
+/* ---- (12) tombol tanya soal pesanan di bawah daftar barang ---- */
+.tanya-inv{margin:10px 0 2px}
+.tanya-inv .btn{font-size:.84rem;min-height:38px;padding:8px 14px}
+
+/* ---------- v29 #10: banner sekali tampil "isi email" ---------- */
+.email-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#EEF5FF;border:1px solid #CFE0FA;border-radius:16px;padding:10px 14px;margin:12px 0 4px;font-size:.9rem}
+.email-banner .eb-ik{font-size:1.3rem}
+.email-banner .eb-teks{flex:1 1 240px;min-width:0}
+.email-banner .eb-aksi{display:flex;gap:6px;align-items:center;margin:0}
+.email-banner .eb-tutup{background:none;border:0;color:#6B6F92;font:inherit;font-size:.82rem;cursor:pointer;padding:6px}
+
+/* ---------- v29 #14: hadiah barang dari voucher ---------- */
+.hadiah-baris{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#FFF6E5;border:1px dashed #F0C674}
+.hadiah-baris img,.hadiah-baris .hb-ik{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:0 0 auto;display:grid;place-items:center;background:#fff;font-size:1.3rem}
+.hadiah-baris span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.hadiah-baris small{color:#7A6A45;font-size:.78rem}
+.hadiah-baris em{font-style:normal;font-weight:800;color:#1E8E5A;white-space:nowrap}
+.tiket.t-hadiah{--tk-c1:#C2410C;--tk-c2:#F59E0B;--tk-soft:#FFF4DE}
+
+/* ---------- v29 #13: daftar customer baru ---------- */
+.daftar-kartu{max-width:560px}
+.dft-form{margin-top:4px}
+.dft-form small{display:block;color:var(--muted);font-size:.76rem;margin-top:5px;line-height:1.4}
+.dft-form .wajib{color:#E0556A}
+.dft-form .dft-ajak{color:#1E8E5A;font-size:.82rem}
+.dft-hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn.penuh{width:100%;justify-content:center}
+.dft-calon{display:grid;gap:8px;margin:10px 0 12px}
+.dft-calon-baris{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--bd);border-radius:14px;background:var(--bg2);margin:0}
+.dft-calon-baris i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:#EDEBFF;color:#5B5BD6;flex:0 0 auto}
+.dft-calon-baris span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.dft-calon-baris small{color:var(--muted);font-size:.78rem}
+.dft-link{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;padding:4px 0}
+.cek-baru{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,#F1EFFF,#FFF5EC);border:1px dashed #CFC8F5;max-width:470px}
+.cek-baru .cb-teks{flex:1 1 220px;min-width:0;font-size:.88rem;line-height:1.4}
+.cek-baru .cb-teks b{display:block;font-size:.95rem}
+.sambut-baru{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-radius:18px;background:linear-gradient(90deg,#E9FBF3,#F1EFFF);border:1px solid #CBEBDD;margin:12px 0 4px}
+.sambut-baru .sb-teks{flex:1 1 240px;min-width:0;font-size:.9rem;line-height:1.45}
+.sambut-baru .sb-aksi{display:flex;gap:8px;flex-wrap:wrap}

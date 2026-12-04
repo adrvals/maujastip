@@ -1,0 +1,26 @@
+config/config.php
+config/installed.lock
+storage/*.sqlite*
+/.user.ini
+/php.ini
+/cgi-bin/
+/update_*.zip
+*.zip
+
+# Local database, backups, logs, exports, uploads, and temporary files.
+/storage/**
+!/storage/**/
+!/storage/**/.htaccess
+!/storage/**/.gitkeep
+/public/uploads/**
+!/public/uploads/**/
+!/public/uploads/**/.htaccess
+!/public/uploads/**/.gitkeep
+
+# Server diagnostics are not part of the application.
+/public/cek.php
+/public/cek-v*.php
+
+# These CSV fixtures contain bank-statement data and are not needed to run the site.
+/docs/contoh-mutasi-bca.csv
+/tests/contoh_bca.csv

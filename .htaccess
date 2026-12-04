@@ -1,0 +1,7 @@
+# Bila domain diarahkan ke folder root (bukan ke /public), alihkan ke public/
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} !^/public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+Options -Indexes

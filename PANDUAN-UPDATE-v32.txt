@@ -1,0 +1,35 @@
+========================================================================
+PANDUAN UPDATE v32 (v1.9.7) — MAUJASTIPIH.COM
+========================================================================
+
+CARA UPLOAD & EXTRACT DI CPANEL RUMAHWEB:
+1. Login ke cPanel Rumahweb -> buka File Manager.
+2. Masuk ke folder utama website Anda (folder tempat folder `app`, `public`, `config`, `storage` berada — biasanya `/home/USER/public_html`).
+3. Klik tombol "Upload" di bagian atas, lalu pilih file `update_v32_maujastipih.zip` ini.
+4. Setelah 100% terupload, kembali ke File Manager, klik kanan pada `update_v32_maujastipih.zip` -> pilih "Extract" -> pastikan diekstrak ke folder utama tersebut (menimpa folder `app`, `public`, dan `bin`).
+   * Tenang: file `config/config.php`, database, dan seluruh foto di `public/uploads` maupun `storage` TIDAK akan tertimpa / tetap aman 100%.
+5. Buka website `https://maujastipih.com/admin` di browser. Sistem akan otomatis menjalankan Migrasi & Audit Database v32 pada kunjungan pertama!
+6. Setelah selesai, Anda boleh menghapus file `update_v32_maujastipih.zip` dari File Manager.
+
+RINGKASAN 7 PEMBARUAN & HASIL AUDIT DI UPDATE v32:
+1. Perbaikan Loading Menu Cepat (Anti-Lola):
+   - Menghapus pengecekan DNS sinkron (`dns_get_record`) saat membuka menu Blast & Pengaturan.
+   - Mengubah pengambilan slot Koli di halaman Label QR menjadi Batch Query tunggal (dari ~1.200 query menjadi 2 query).
+   - Menambahkan cache 15 detik pada badge navigasi sidebar & membatasi cron latar agar klik antar-menu selalu instan.
+2. Perbaikan Pengiriman Email di Rumahweb (`Call to undefined function mail()`):
+   - Mengatasi pembatasan `disable_functions = mail` di cPanel Rumahweb dengan mengarahkan otomatis ke SMTP Multi-Jalur Lokal cPanel (`ssl://127.0.0.1:465`, `ssl://localhost:465`, `tls://127.0.0.1:587`, `ssl://mail.maujastipih.com:465`) dengan `verify_peer = false` untuk sertifikat Exim lokal, dukungan `AUTH PLAIN` & `AUTH LOGIN`, serta kelengkapan header Anti-Spam (SPF/DKIM/List-Unsubscribe).
+3. Mode Kirim Tanpa Jeda 5 Detik + Banner Ekspedisi Pilihan Penerima + Laporan Bukti Drop:
+   - Notifikasi hijau kini berupa Banner Kilat Inline (Non-Blocking) dengan antrean scan otomatis (0 detik jeda antar-scan).
+   - Menampilkan Banner Besar Berwarna `🚚 EKSPEDISI PILIHAN PENERIMA` di bagian paling atas kartu paket + Filter Penjaga Kurir agar tidak salah drop.
+   - Menu baru `📋 Bukti Drop Ekspedisi` (`?r=kirim/bukti_drop`) berbentuk list lengkap dengan tombol Download Excel (`.xls`), Download CSV, dan Cetak PDF Berita Acara Serah Terima Ekspedisi.
+4. Perbaikan Bug Duplikat CO Shopee & Trigger Konfirmasi Split Pengiriman:
+   - Menggabungkan otomatis baris CO Shopee kosong (`mode = 'nanti'`) ketika saldo sudah diisi di baris lain (`KirimRepo::rapikanDobelCo`), sehingga hanya tampil 1 baris CO Shopee kecuali di-split.
+   - Menambahkan konfirmasi/trigger eksplisit saat ingin Split Pengiriman (baik CO Shopee, J&T, Paxel, maupun Ojek), dan setiap paket split otomatis terhubung ke QR Code Koli masing-masing.
+5. Pilihan Saat Scan QR dari Luar Web (Kamera HP Biasa):
+   - Saat QR paket di-scan dari luar web ke `maujastipih.com/?k=...`, tampil halaman pilihan:
+     (a) `👤 Masuk sebagai CUSTOMER: [Nama Customer]`
+     (b) `🛠️ Masuk sebagai ADMIN (Mode Kirim & Scan Beruntun)`
+6. Pintasan QR di Dashboard & Sidebar Admin:
+   - Bar akses cepat `📷 Scan QR (Mode Kirim)`, `🚚 Scan Drop Ekspedisi`, `🏷️ Cetak Label QR`, `📋 Bukti Sudah Didrop`, dan `📣 Blast WA & Email` langsung tampil di bagian paling atas Dashboard, Sidebar, dan Topbar.
+7. Audit Menyeluruh Sistem & Rumus:
+   - Otomatis membersihkan duplikat CO Shopee, menyinkronkan rumus `orders.subtotal` & `InvoiceRepo::recalc()`, dan menyelaraskan status pengiriman.

@@ -1,0 +1,12 @@
+# Aset pembaca nominal bukti transfer (OCR di browser). Berkas besar & tidak berubah → boleh di-cache lama.
+<IfModule mod_mime.c>
+  AddType application/octet-stream .traineddata
+  AddType application/javascript .js
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000"
+</IfModule>

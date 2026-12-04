@@ -1,0 +1,1107 @@
+/* =====================================================================
+   Panel admin — suasana SOFT CLARITY (v2.0.1 / v37), selaras dengan website customer.
+   Responsif penuh untuk semua perangkat: iPhone, Android, iPad/Tablet, MacBook/Laptop, Desktop.
+   ===================================================================== */
+:root{
+  --peri-700:#4343B8; --peri-600:#5B5BD6; --peri-500:#6E6AE0; --peri-400:#8B7CF6;
+  --peri-200:#CFCBF6; --peri-100:#EEEDFD; --peri-50:#F5F4FE;
+  --karang-600:#E0703F; --karang-500:#FF8A55; --karang-400:#FF9A66; --karang-100:#FFF1E8;
+  --mint-600:#1E9E78; --mint-100:#E3F6EF;
+  --navy:#1E2150; --teks:#2E3163; --teks-2:#6B6F8E; --teks-3:#9A9DB8;
+  --garis:#ECEAF6; --garis-2:#F3F1FA;
+  --kanvas:#F7F6FD;
+  --bayang-1:0 1px 2px rgba(30,33,80,.05);
+  --bayang-2:0 2px 6px rgba(30,33,80,.04),0 10px 30px rgba(30,33,80,.06);
+  --bayang-3:0 18px 42px rgba(30,33,80,.14);
+  --r-xl:22px; --r-lg:20px;
+}
+body{background:var(--kanvas);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+::selection{background:#DAD6FB;color:var(--navy)}
+
+/* sidebar navy lembut */
+.sidebar{background:#1F2150;border-right:0;color:#DDDDF5}
+.sidebar::-webkit-scrollbar{width:8px}.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:8px}
+.sidebar .brand{padding:20px 16px 12px}
+.sidebar .brand .mark{background:#E9E6FB;box-shadow:0 6px 16px rgba(0,0,0,.25);overflow:hidden}
+.sidebar .brand .mark .mj,.sidebar .brand .mark .mj img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.sidebar .brand b{color:#fff}
+.sidebar .brand span{color:#A9A8D8}
+.sidebar .grp{color:#8A89BE}
+.sidebar a{color:#DADAF4}
+.sidebar a .ico{color:#9D98E8}
+.sidebar a:hover{background:rgba(255,255,255,.07);color:#fff}
+.sidebar a:hover .ico{color:#fff}
+.sidebar a.active{background:linear-gradient(90deg,#5B5BD6,#8B7CF6);color:#fff;box-shadow:0 8px 18px rgba(91,91,214,.35)}
+.sidebar a.active .ico{color:#fff}
+.sidebar .badge-nav{background:var(--karang-400);color:var(--navy);box-shadow:none}
+.sidebar .me{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08)}
+.sidebar .me b{color:#fff}.sidebar .me span{color:#A9A8D8}
+.sidebar .me .av{background:var(--karang-400);color:var(--navy)}
+
+/* topbar (solid & z-index tinggi agar label filter kartu di bawahnya tidak membayang tanggung saat di-scroll) */
+.topbar{background:#F7F6FD;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:rgba(30,33,80,.08);z-index:55}
+.content{padding-bottom:104px!important}
+.card{overflow:visible}
+
+/* v40 — Perbaikan Tabel Order di Laptop/PC agar kolom Status ("Sudah dibeli" / "Belum dibeli") & Invoice TIDAK PERNAH tertutup kolom aksi */
+@media (min-width:861px){
+  table[data-order-tabel]{width:100%!important;min-width:0!important}
+  table[data-order-tabel] th:last-child,
+  table[data-order-tabel] td:last-child{
+    position:static!important;
+    box-shadow:none!important;
+    background:transparent!important;
+  }
+  table[data-order-tabel] td[data-sel="barang"]{
+    white-space:normal!important;
+    max-width:240px!important;
+    line-height:1.35;
+  }
+  table[data-order-tabel] td[data-sel="nama"]{
+    white-space:normal!important;
+    max-width:140px!important;
+    line-height:1.3;
+  }
+  table[data-order-tabel] td.status2{
+    min-width:112px!important;
+    white-space:nowrap!important;
+  }
+  table[data-order-tabel] td.status2 .badge{
+    display:inline-block;
+    margin:1px 2px 2px 0;
+  }
+}
+.topbar .burger{border-color:var(--garis)}
+.topbar .halo .halo-sapa{display:inline}
+.topbar-aksi{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+/* komponen */
+.card{border-color:var(--garis);border-radius:var(--r-lg)}
+.btn{background:linear-gradient(90deg,#5B5BD6,#8B7CF6);border-color:transparent}
+.btn:hover{box-shadow:0 8px 18px rgba(91,91,214,.28)}
+.btn.ghost{background:#fff;color:var(--navy);border-color:var(--garis)}
+.btn.ghost:hover{background:var(--peri-50);color:var(--peri-700)}
+.btn.karang{background:var(--karang-400);border-color:var(--karang-400);color:var(--navy);box-shadow:0 6px 0 -2px #E0703F}
+.btn.karang:hover{color:var(--navy)}
+.overlay.on{background:rgba(30,33,80,.45)}
+
+/* login */
+.login-wrap,.auth-wrap{background:linear-gradient(180deg,#EEEBFB 0%,#F7F6FD 55%,#FFF1E8 100%)}
+body.halaman-kosong{min-height:100vh;background:linear-gradient(180deg,#EEEBFB 0%,#F7F6FD 55%,#FFF1E8 100%)}
+.login-box{max-width:400px;margin:6vh auto}
+.login-kj{display:flex;justify-content:center;margin:0 auto}.login-kj .mj img{height:150px;width:auto;max-width:none}
+.login-box .card{border-radius:24px;box-shadow:0 24px 50px rgba(30,33,80,.12);border:0}
+.login-box .btn{min-height:48px}
+.hero-trip{background:linear-gradient(125deg,#1E2150 0%,#4343B8 60%,#8B7CF6 100%)!important;box-shadow:0 18px 40px rgba(30,33,80,.18)}
+.mj{display:block;line-height:0}.mj img{display:block}
+
+/* ============================================================
+   v37 — MODE KIRim CEPAT & DASHBOARD PRESISI DI LAPTOP & HP
+   ============================================================ */
+.mk-wrap{
+  max-width:740px!important;
+  margin:0 auto;
+}
+.mk-pilihan-mode{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  width:100%;
+}
+@media (max-width:600px){
+  .mk-pilihan-mode{grid-template-columns:1fr}
+}
+.mk-mode-btn{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:66px!important;
+  height:auto!important;
+  padding:12px 14px!important;
+  white-space:normal!important;
+  text-align:center!important;
+  line-height:1.3!important;
+  box-sizing:border-box!important;
+}
+.mk-mode-btn .mk-mode-judul{
+  display:block;
+  font-weight:800;
+  font-size:.98rem;
+  line-height:1.25;
+}
+.mk-mode-btn .mk-mode-sub{
+  display:block;
+  font-size:.78rem;
+  font-weight:500;
+  opacity:.9;
+  line-height:1.3;
+}
+
+/* Dashboard: Pintasan QR di dalam Hero Trip & Grid Kerja Hari Ini 5 Kolom Presisi */
+.hero-pintas-qr{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.16);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.hero-pintas-kiri{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:.86rem;
+  color:rgba(255,255,255,.92);
+}
+.hero-pintas-kiri b{color:#fff}
+.hero-pintas-aksi{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.hero-pintas-aksi .btn.ghost{
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  border-color:rgba(255,255,255,.28);
+}
+.hero-pintas-aksi .btn.ghost:hover{
+  background:rgba(255,255,255,.24);
+  color:#fff;
+}
+
+@media (min-width:960px){
+  .kerja-hari{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:12px;
+  }
+}
+@media (min-width:641px) and (max-width:959px){
+  .kerja-hari{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:10px;
+  }
+}
+
+/* Tulis Cepat: Kolom Foto Barang (Isi seperti Excel + Foto & Preview) */
+.kol-foto{vertical-align:middle}
+.gf-wrap{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:nowrap;
+}
+.gf-thumb{
+  width:38px;
+  height:38px;
+  border-radius:8px;
+  object-fit:cover;
+  border:1px solid var(--garis);
+  flex:0 0 38px;
+  background:#fff;
+}
+.gf-thumb[hidden]{display:none!important}
+.gf-pilih{
+  cursor:pointer;
+  padding:5px 10px!important;
+  min-height:34px!important;
+  font-size:.78rem!important;
+  white-space:nowrap!important;
+}
+.gf-hapus[hidden]{display:none!important}
+
+/* Pemilih Kecamatan Resmi J&T (Admin & Portal) */
+.jnt-picker-box{position:relative}
+.jnt-terpilih{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  background:#ECFDF5;
+  border:1.5px solid #10B981;
+  color:#065F46;
+  border-radius:12px;
+  padding:9px 12px;
+  font-size:.86rem;
+  margin-bottom:4px;
+}
+.jnt-terpilih[hidden]{display:none!important}
+.jnt-cari-wrap{position:relative}
+.jnt-cari-wrap[hidden]{display:none!important}
+.jnt-hasil{
+  margin-top:6px;
+  max-height:240px;
+  overflow-y:auto;
+  border:1.5px solid var(--peri-200,#C7D2FE);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 12px 28px rgba(30,33,80,.14);
+  padding:4px;
+  z-index:50;
+}
+.jnt-hasil[hidden]{display:none!important}
+.jnt-opsi{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  width:100%;
+  border:0;
+  border-bottom:1px solid #F1F5F9;
+  background:#fff;
+  text-align:left;
+  padding:8px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  font:inherit;
+  color:var(--navy);
+}
+.jnt-opsi:last-child{border-bottom:0}
+.jnt-opsi:hover,.jnt-opsi:focus{background:var(--peri-50);color:var(--peri-700);outline:none}
+.jnt-opsi b{font-size:.88rem;font-weight:700}
+.jnt-opsi small{font-size:.76rem;color:var(--teks-2)}
+.jnt-kosong{padding:10px 12px;font-size:.84rem;color:#DC2626;font-weight:600}
+
+/* ============================================================
+   v36 — PERBAIKAN CHECKBOX (.chk) GLOBAL AGAR TEKS & TAG <b>/<span>
+   TIDAK PERNAH TERPECAH JADI KOLOM FLEX ATAU KELUAR KOTAK
+   ============================================================ */
+label.chk, .chk{
+  display:block!important;
+  position:relative;
+  padding-left:28px!important;
+  min-height:24px;
+  line-height:1.45;
+  font-weight:500;
+  font-size:.88rem;
+  color:var(--teks);
+  cursor:pointer;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  text-align:left;
+}
+label.chk > input[type=checkbox], label.chk > input[type=radio],
+.chk > input[type=checkbox], .chk > input[type=radio]{
+  position:absolute!important;
+  left:0!important;
+  top:2px!important;
+  width:18px!important;
+  height:18px!important;
+  min-height:0!important;
+  margin:0!important;
+  flex:none!important;
+}
+
+/* Di layar besar (> 860px), pembungkus .kartu-isi bersifat transparan (display:contents) */
+@media (min-width:861px){
+  .kartu-isi{display:contents}
+  .btn:not(.mk-mode-btn), button.btn:not(.mk-mode-btn), a.btn:not(.mk-mode-btn){white-space:nowrap;flex-shrink:0}
+  table.tbl td.mono, table.tbl td.nowrap, table.tbl th.nowrap{white-space:nowrap!important}
+}
+
+/* ============================================================
+   v36 — TAMPILAN HP & TABLET (≤ 860px) — ZERO OVERFLOW & PRESISI
+   ============================================================ */
+@media (max-width:860px){
+  /* Topbar di layar ≤ 860px */
+  .topbar{padding:10px 14px;gap:8px 10px;flex-wrap:wrap}
+  .topbar .burger{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center}
+  .topbar .halo{flex:1 1 150px;min-width:0;font-size:.75rem;line-height:1.25}
+  .topbar .halo .halo-sapa{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .halo b{display:block;font-size:.98rem;line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-aksi{display:flex;align-items:center;gap:6px}
+
+  /* Tabel kecil 2 kolom (.tabel-pas): muat di layar, teks boleh turun baris dengan rapi */
+  table.tbl.tabel-pas{min-width:0!important;width:100%!important;max-width:100%!important;font-size:.82rem}
+  table.tbl.tabel-pas th,table.tbl.tabel-pas td{padding:8px 6px;white-space:normal}
+  table.tbl.tabel-pas td.num,table.tbl.tabel-pas th.num{white-space:nowrap}
+
+  /* Tabel 3+ kolom → Kartu Mobile (.kartu-hp) yang presisi & tidak pernah terpotong ke kanan */
+  .tbl-wrap:has(> table.kartu-hp){overflow:visible!important}
+  table.tbl.kartu-hp{min-width:0!important;width:100%!important;max-width:100%!important;border-collapse:separate;border-spacing:0;font-size:.88rem}
+  table.tbl.kartu-hp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.tbl.kartu-hp tbody,table.tbl.kartu-hp tfoot,table.tbl.kartu-hp tr{display:block;width:100%;max-width:100%;box-sizing:border-box}
+  table.tbl.kartu-hp tr{
+    margin:0 0 12px;
+    padding:8px 14px 10px;
+    background:var(--putih,#fff);
+    border:1px solid var(--garis,#e3e5f1);
+    border-radius:16px;
+    box-shadow:0 2px 8px rgba(40,44,100,.05);
+    overflow:hidden;
+  }
+  table.tbl.kartu-hp tr:hover td{background:transparent}
+  table[data-order-tabel].kartu-hp td:last-child{position:static!important;box-shadow:none!important;background:transparent!important}
+
+  table.tbl.kartu-hp td{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+    padding:8px 0;
+    border:0;
+    border-bottom:1px dashed var(--garis-2,#eceef7);
+    text-align:right;
+    min-height:34px;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+    box-sizing:border-box;
+  }
+  table.tbl.kartu-hp td:last-child{border-bottom:0}
+  table.tbl.kartu-hp td::before{
+    content:attr(data-label);
+    flex:0 0 36%;
+    max-width:38%;
+    text-align:left;
+    font-size:.71rem;
+    font-weight:700;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    color:var(--teks-3,#8a8fa8);
+    line-height:1.35;
+    padding-top:2px;
+    overflow-wrap:anywhere;
+  }
+  table.tbl.kartu-hp td:not([data-label])::before,
+  table.tbl.kartu-hp td[data-label=""]::before{display:none}
+
+  /* Wadah isi nilai di sebelah kanan kartu (.kartu-isi) */
+  table.tbl.kartu-hp td > .kartu-isi{
+    flex:1 1 0%;
+    min-width:0;
+    max-width:64%;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    text-align:right;
+    gap:3px;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  table.tbl.kartu-hp td:not([data-label]) > .kartu-isi,
+  table.tbl.kartu-hp td[data-label=""] > .kartu-isi{
+    max-width:100%;
+    width:100%;
+    flex-direction:row;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    align-items:center;
+    text-align:left;
+    gap:6px;
+  }
+
+  /* Baris centang di paling atas kartu */
+  table.tbl.kartu-hp td.kartu-cek{
+    align-items:center;
+    padding:4px 0 6px;
+    min-height:28px;
+  }
+  table.tbl.kartu-hp td.kartu-cek > .kartu-isi{
+    flex-direction:row;
+    justify-content:flex-end;
+    align-items:center;
+  }
+  table.tbl.kartu-hp td.kartu-cek input[type=checkbox]{
+    width:20px!important;
+    height:20px!important;
+    min-height:0!important;
+    margin:0;
+  }
+
+  /* Judul utama kartu */
+  table.tbl.kartu-hp td.kartu-judul{
+    display:block!important;
+    text-align:left!important;
+    font-weight:700;
+    font-size:.98rem;
+    padding:7px 0 9px;
+    border-bottom:1px solid var(--garis,#e3e5f1);
+  }
+  table.tbl.kartu-hp td.kartu-judul::before{display:none!important}
+  table.tbl.kartu-hp td.kartu-lebar{display:block!important;text-align:center!important;border:0}
+  table.tbl.kartu-hp td.kartu-lebar::before{display:none!important}
+
+  /* Sel yang berisi kontrol interaktif */
+  table.tbl.kartu-hp td.kartu-kontrol{
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:6px!important;
+    padding:9px 0!important;
+    text-align:left!important;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol::before{
+    flex:none!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin-bottom:1px;
+    padding-top:0;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol > .kartu-isi{
+    flex:none!important;
+    width:100%!important;
+    max-width:100%!important;
+    align-items:stretch!important;
+    text-align:left!important;
+    gap:5px;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol > .kartu-isi > div[style*="display:flex"],
+  table.tbl.kartu-hp td.kartu-kontrol > .kartu-isi > form,
+  table.tbl.kartu-hp td.kartu-kontrol > .kartu-isi > .rapikan-aksi,
+  table.tbl.kartu-hp td.kartu-kontrol > .kartu-isi > .btn-group{
+    width:100%!important;
+    max-width:100%!important;
+    display:flex!important;
+    flex-wrap:wrap;
+    gap:6px!important;
+    align-items:center;
+    justify-content:flex-start;
+    box-sizing:border-box;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol input[type=text],
+  table.tbl.kartu-hp td.kartu-kontrol input[type=email],
+  table.tbl.kartu-hp td.kartu-kontrol input[type=search],
+  table.tbl.kartu-hp td.kartu-kontrol input[type=tel],
+  table.tbl.kartu-hp td.kartu-kontrol input:not([type]){
+    flex:1 1 110px!important;
+    min-width:0!important;
+    width:auto!important;
+    max-width:100%!important;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol select{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  table.tbl.kartu-hp td.kartu-kontrol input[data-ship-weight]{
+    flex:0 0 74px!important;
+    width:74px!important;
+  }
+  table.tbl.kartu-hp tfoot tr{background:var(--peri-50,#f3f4ff)}
+
+  /* Persiapan Packing: baris barang jadi kartu yang ringkas */
+  table.tbl.tbl-packing.kartu-hp tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:8px;padding:10px 12px 12px}
+  table.tbl.tbl-packing.kartu-hp td{display:block;border:0;padding:4px 0;text-align:left;min-height:0;width:auto!important}
+  table.tbl.tbl-packing.kartu-hp td::before{display:block;flex:none;max-width:none;margin-bottom:2px}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(1){grid-column:1;grid-row:1}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(2){grid-column:2;grid-row:1}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(3){grid-column:3 / 7;grid-row:1;font-size:.95rem}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(1)::before,table.tbl.tbl-packing.kartu-hp td:nth-child(2)::before,table.tbl.tbl-packing.kartu-hp td:nth-child(3)::before{display:none}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(4){grid-column:1 / 3;grid-row:2}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(5){grid-column:3;grid-row:2}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(6){grid-column:4;grid-row:2}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(7){grid-column:5 / 7;grid-row:2;text-align:right}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(8){grid-column:1 / 7;grid-row:3;border-top:1px dashed var(--garis-2,#eceef7);margin-top:6px;padding-top:10px}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(8)::before{display:none}
+  table.tbl.tbl-packing.kartu-hp td.mid{text-align:left}
+  table.tbl.tbl-packing.kartu-hp td.num{text-align:left}
+  table.tbl.tbl-packing.kartu-hp td:nth-child(7).num{text-align:right}
+  table.tbl.tbl-packing.kartu-hp td .cek-grup{display:flex;flex-wrap:wrap;gap:6px}
+  table.tbl.tbl-packing.kartu-hp td .cek-grup .cek{flex:1 1 26%;min-height:46px}
+  table.tbl.tbl-packing.kartu-hp td .cek-grup .cek.balik{flex:0 0 52px;min-width:52px}
+
+  /* Kolom filter */
+  form[method=get] .grid.g3,form[method=get] .grid.g4,form[method=get] .grid.g5,form[method=get] .grid.g6,
+  form[data-noguard] .grid.g3,form[data-noguard] .grid.g4,form[data-noguard] .grid.g5,form[data-noguard] .grid.g6{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px;
+  }
+  form[method=get] .field label:not(.chk),form[data-noguard] .field label:not(.chk){font-size:.74rem}
+  form[method=get] .field input:not([type=checkbox]):not([type=radio]),
+  form[method=get] .field select,
+  form[data-noguard] .field input:not([type=checkbox]):not([type=radio]),
+  form[data-noguard] .field select{min-width:0;width:100%}
+  form[method=get] .field:has(.chk),
+  form[data-noguard] .field:has(.chk){grid-column:1 / -1}
+  form[method=get] .field:has(.chk) > label:first-child:not(.chk){display:none}
+
+  /* Badge & Tombol panjang di layar HP */
+  .badge{max-width:100%;white-space:normal;text-align:left;line-height:1.35;height:auto}
+  .btn, button.btn, a.btn{
+    max-width:100%;
+    white-space:normal;
+    text-align:center;
+    line-height:1.25;
+    height:auto;
+  }
+  [data-preset-ongkir], [data-cepat-simpan], [data-preset-weight], [data-btn-simpan-email], .topbar-aksi .btn{
+    white-space:nowrap!important;
+    flex-shrink:0;
+  }
+
+  .page-head{flex-wrap:wrap;gap:8px}
+  .page-head h1{font-size:1.25rem;min-width:140px}
+  .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs a{white-space:nowrap;flex:0 0 auto}
+
+  .grid.g4:has(> .stat){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  .grid.g4 > .stat{padding:12px 13px}
+  .grid.g4 > .stat .val{font-size:1.25rem}
+}
+
+/* Layar Smartphone (≤ 680px) */
+@media (max-width:680px){
+  .topbar .spacer{display:none}
+  .topbar .halo{flex:1 1 calc(100% - 56px)}
+  .topbar-aksi{
+    flex:1 0 100%;
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+  }
+  .topbar-aksi .btn{
+    width:100%;
+    min-width:0;
+    padding:6px 4px!important;
+    min-height:38px!important;
+    font-size:.75rem!important;
+    justify-content:center;
+    text-align:center;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #form-blast .ft > div,
+  #form-jnt-main > .ft{
+    width:100%;
+  }
+  #form-blast .ft .btn,
+  #form-jnt-main > .ft .btn{
+    width:100%;
+    justify-content:center;
+    padding:11px 14px;
+  }
+  #form-blast input[name="uji_email"]{
+    flex:1 1 160px!important;
+    width:auto!important;
+    min-width:0!important;
+  }
+  .cw-fab{
+    width:48px!important;
+    height:48px!important;
+    right:12px!important;
+    bottom:12px!important;
+  }
+  .content::after{height:84px}
+}
+
+.pindah-batch select{flex:1 1 140px;min-width:0}
+
+@media (min-width:861px) and (max-width:1440px){
+  table.tbl{font-size:.84rem}
+  table.tbl th,table.tbl td{padding:9px 7px}
+  table.tbl td.nowrap,table.tbl td .nowrap,table.tbl td.mono{white-space:nowrap}
+  table.tbl td .btn-group{flex-wrap:wrap;gap:4px}
+  table.tbl td .btn.sm{padding:6px 9px}
+}
+
+table.tbl.tabel-pas{min-width:0!important}
+table.tbl{min-width:0}
+
+/* ===== v1.5.0 — halaman Bukti Bayar ===== */
+.bukti-grid{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+.bukti-foto{display:block;border:1px solid var(--line,#E7E9F3);border-radius:14px;overflow:hidden;background:#F4F5FA}
+.bukti-foto img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
+.bukti-angka{font-size:1.15rem;margin:4px 0}
+.bukti-aksi{margin-top:8px;padding-top:10px;border-top:1px dashed var(--line,#E7E9F3)}
+.bukti-aksi .chk{margin:4px 0;font-size:.88rem}
+@media (max-width:860px){.bukti-grid{grid-template-columns:1fr}.bukti-foto img{max-height:260px}}
+
+/* v1.7.0 voucher (admin) */
+.vc-bar{height:10px;border-radius:99px;background:#E7E9F5;overflow:hidden;margin:6px 0}
+.vc-bar i{display:block;height:100%;background:linear-gradient(90deg,#6C63D9,#E0759A);border-radius:99px}
+
+/* ===== v39 — KALKULATOR CEPAT HARGA JASTIP (CLEAN LOOK 1 LAYAR HP & LAPTOP) ===== */
+.kalk-modal-latar{
+  position:fixed;
+  inset:0;
+  z-index:9700;
+  background:rgba(15,23,42,.55);
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:12px;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+.kalk-modal-latar[hidden]{display:none!important}
+.kalk-modal-latar *,.kalk-box *{box-sizing:border-box}
+.kalk-modal-kotak{
+  background:#fff;
+  border-radius:20px;
+  max-width:520px;
+  width:100%;
+  margin:auto;
+  box-shadow:0 24px 60px rgba(15,23,42,.32);
+  border:1px solid var(--garis);
+  overflow:hidden;
+}
+.kalk-modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 16px;
+  border-bottom:1px solid var(--garis);
+  background:#fff;
+}
+.kalk-modal-judul{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  flex:1;
+}
+.kalk-modal-judul h3{
+  margin:0;
+  font-size:1rem;
+  font-weight:800;
+  color:var(--navy);
+  white-space:nowrap;
+}
+.kalk-modal-tutup{
+  width:36px;
+  height:36px;
+  flex:0 0 36px;
+  border-radius:50%;
+  border:1.5px solid var(--garis);
+  background:#F8FAFC;
+  color:var(--navy);
+  font-size:1.3rem;
+  font-weight:700;
+  line-height:1;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  padding:0;
+  transition:all .15s;
+}
+.kalk-modal-tutup:hover{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+.kalk-modal-body{padding:12px 14px 14px}
+
+.kalk-box{display:flex;flex-direction:column;gap:10px;width:100%;max-width:100%}
+
+/* Pita Patokan Atas (Buku Trip, Kurs, Beban Berat & Meteran Bagasi) */
+.kalk-pita-patokan{
+  background:#F8FAFC;
+  border:1px solid var(--garis);
+  border-radius:14px;
+  padding:8px 10px;
+}
+.kalk-pita-baris{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.kalk-pita-kiri{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  min-width:0;
+  flex:1;
+}
+.kalk-buku-label{font-size:.9rem;line-height:1}
+.kalk-pilih-trip{
+  width:auto!important;
+  max-width:175px;
+  min-height:30px!important;
+  padding:3px 8px!important;
+  font-size:.78rem!important;
+  font-weight:800!important;
+  border-radius:8px!important;
+  background:#EEF2FF!important;
+  border:1px solid #C7D2FE!important;
+  color:var(--peri-700)!important;
+}
+.kalk-pita-info{
+  font-size:.75rem;
+  color:var(--teks-2);
+  line-height:1.3;
+}
+.kalk-pita-info b{color:var(--navy)}
+.kalk-btn-atur{
+  border:1px solid var(--peri-200);
+  background:#fff;
+  color:var(--peri-700);
+  border-radius:8px;
+  padding:4px 9px;
+  font-size:.74rem;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+  min-height:28px!important;
+}
+.kalk-btn-atur:hover{background:var(--peri-50)}
+
+/* Meteran Bagasi */
+.kalk-bagasi-bar{
+  margin-top:6px;
+  padding-top:6px;
+  border-top:1px dashed var(--garis);
+}
+.kalk-bagasi-teks{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  font-size:.73rem;
+  color:var(--teks-2);
+  margin-bottom:3px;
+}
+.kalk-bagasi-teks b{color:var(--navy)}
+.kalk-bagasi-track{
+  height:6px;
+  background:#E2E8F0;
+  border-radius:99px;
+  overflow:hidden;
+}
+.kalk-bagasi-fill{
+  height:100%;
+  background:linear-gradient(90deg,#10B981,#059669);
+  border-radius:99px;
+  transition:width .25s ease;
+}
+.kalk-bagasi-fill.hampir{background:linear-gradient(90deg,#F59E0B,#D97706)}
+.kalk-bagasi-fill.penuh{background:linear-gradient(90deg,#EF4444,#DC2626)}
+
+.kalk-patokan-form{
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px solid var(--garis);
+}
+.kalk-patokan-form[hidden]{display:none!important}
+
+/* Baris 3 Kolom Sejajar (Tetap 3 Kolom Sejajar di HP & Laptop) */
+.kalk-sec-utama{
+  background:var(--peri-50,#F5F4FE);
+  border:1px solid var(--garis,#ECEAF6);
+  border-radius:14px;
+  padding:10px;
+}
+.kalk-baris-3{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  width:100%;
+}
+.kalk-baris-2{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  width:100%;
+}
+@media (max-width:420px){
+  .kalk-baris-3{gap:6px}
+  .kalk-baris-2{grid-template-columns:1fr;gap:6px}
+}
+.kalk-kol{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.kalk-kol label{
+  font-size:.72rem;
+  font-weight:800;
+  color:var(--navy);
+  margin:0 0 3px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.kalk-kol input{
+  width:100%!important;
+  min-width:0!important;
+  padding:7px 8px!important;
+  min-height:38px!important;
+  font-size:.92rem!important;
+  font-weight:700!important;
+  border-radius:10px!important;
+}
+.kalk-input-utama{
+  background:#fff!important;
+  border:1.5px solid var(--peri-200)!important;
+}
+.kalk-sub-kecil{
+  display:block;
+  margin-top:3px;
+  font-size:.7rem;
+  color:var(--teks-2);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.kalk-sub-kecil b{color:var(--navy)}
+
+.kalk-pintas-baris{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex-wrap:wrap;
+  margin-top:8px;
+  padding-top:7px;
+  border-top:1px dashed var(--peri-200);
+}
+.kalk-pintas-pemisah{color:var(--peri-200);font-size:.75rem;margin:0 2px}
+.kalk-mini-chip{
+  border:1px solid var(--peri-200);
+  background:#fff;
+  color:var(--navy);
+  border-radius:999px;
+  padding:2px 8px;
+  font-size:.71rem;
+  font-weight:700;
+  cursor:pointer;
+  min-height:24px!important;
+  line-height:1.2;
+}
+.kalk-mini-chip.fee{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
+.kalk-mini-chip.reset{margin-left:auto;background:#FEF2F2;border-color:#FECACA;color:#B91C1C}
+.kalk-mini-chip:hover{filter:brightness(.96)}
+
+/* Kategori Barang (3 Pill Sejajar Menyamping) */
+.kalk-mode-baris{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+}
+.kalk-mode-pil{
+  border:1.5px solid var(--garis);
+  background:#fff;
+  color:var(--navy);
+  border-radius:11px;
+  padding:7px 6px;
+  font-size:.76rem;
+  font-weight:800;
+  text-align:center;
+  cursor:pointer;
+  min-height:36px!important;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  transition:all .14s;
+}
+.kalk-mode-pil.on{
+  background:linear-gradient(135deg,#5B5BD6,#7B6CF6);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 10px rgba(91,91,214,.22);
+}
+.kalk-ecer-strip{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  background:#FFFBEB;
+  border:1px solid #FDE68A;
+  border-radius:12px;
+  padding:6px 10px;
+  font-size:.78rem;
+  font-weight:700;
+  color:#92400E;
+}
+.kalk-ecer-strip[hidden]{display:none!important}
+.kalk-chip-baris{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+
+/* Kotak Biru Gelap Hasil Harga (Clean Look + Dropdown Rincian & Catat Harga) */
+.kalk-hasil-clean{
+  background:linear-gradient(135deg,#1E2150 0%,#35348B 100%);
+  color:#fff;
+  border-radius:16px;
+  padding:12px 14px;
+  box-shadow:0 10px 24px rgba(30,33,80,.18);
+}
+.kalk-hasil-utama{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.kalk-hasil-kiri{min-width:0;flex:1 1 170px}
+.kalk-total-label{
+  display:block;
+  font-size:.66rem;
+  font-weight:800;
+  letter-spacing:.04em;
+  color:#CFCBF6;
+}
+.kalk-total-angka{
+  font-size:1.55rem;
+  font-weight:800;
+  line-height:1.15;
+  color:#FF9A66;
+  margin:2px 0;
+}
+.kalk-sub-aksi-kiri{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  font-size:.74rem;
+}
+.kalk-rincian-btn{
+  border:0;
+  background:rgba(255,255,255,.14);
+  color:#E0E7FF;
+  border-radius:6px;
+  padding:2px 7px;
+  font-size:.72rem;
+  font-weight:700;
+  cursor:pointer;
+  min-height:22px!important;
+}
+.kalk-rincian-btn:hover{background:rgba(255,255,255,.22)}
+.kalk-bulat-inline{color:#A7F3D0;font-size:.73rem}
+.kalk-bulat-inline[hidden]{display:none!important}
+.kalk-salin-kecil{
+  border:1px solid rgba(255,255,255,.3);
+  background:transparent;
+  color:#fff;
+  border-radius:6px;
+  padding:1px 6px;
+  font-size:.68rem;
+  font-weight:700;
+  margin-left:3px;
+  cursor:pointer;
+  min-height:20px!important;
+}
+.kalk-hasil-tombol{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.kalk-btn-aksi{
+  min-height:36px!important;
+  padding:6px 11px!important;
+  font-size:.78rem!important;
+  border-radius:10px!important;
+}
+.kalk-btn-catat{
+  background:rgba(255,255,255,.14)!important;
+  color:#fff!important;
+  border-color:rgba(255,255,255,.28)!important;
+}
+.kalk-btn-catat:hover{background:rgba(255,255,255,.24)!important}
+
+.kalk-rincian-dropdown{
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px dashed rgba(255,255,255,.22);
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:.78rem;
+}
+.kalk-rincian-dropdown[hidden]{display:none!important}
+.kalk-baris{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  color:rgba(255,255,255,.86);
+}
+.kalk-baris b{color:#fff}
+.kalk-baris-hpp{
+  border-top:1px dashed rgba(255,255,255,.2);
+  border-bottom:1px dashed rgba(255,255,255,.2);
+  padding:4px 0;
+  margin:2px 0;
+  font-weight:700;
+}
+
+.kalk-catat-dropdown{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,.22);
+}
+.kalk-catat-dropdown[hidden]{display:none!important}
+.kalk-catat-dropdown .kalk-kol label{color:#E0E7FF}
+.kalk-catat-dropdown .kalk-kol input{
+  background:#fff!important;
+  color:var(--navy)!important;
+  border:0!important;
+  min-height:34px!important;
+  font-size:.84rem!important;
+}
+.kalk-catat-bawah{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:8px;
+}
+
+/* Dropdown Database Catatan Harga & Perbandingan Toko */
+.kalk-db-wrap{
+  border:1px solid var(--garis);
+  border-radius:14px;
+  background:#fff;
+  overflow:hidden;
+}
+.kalk-db-toggle{
+  width:100%;
+  border:0;
+  background:#F8FAFC;
+  color:var(--navy);
+  padding:9px 12px;
+  font-size:.8rem;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  text-align:left;
+  min-height:38px!important;
+}
+.kalk-db-toggle:hover{background:var(--peri-50)}
+.kalk-db-body{
+  padding:10px 12px;
+  border-top:1px solid var(--garis);
+  max-height:250px;
+  overflow-y:auto;
+}
+.kalk-db-body[hidden]{display:none!important}
+.kalk-riwayat-list{display:flex;flex-direction:column;gap:6px}
+.kalk-riwayat-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:.8rem;
+  padding:7px 9px;
+  background:var(--peri-50);
+  border:1px solid var(--garis);
+  border-radius:10px;
+}
+.kalk-link-kecil{
+  border:0;
+  background:none;
+  color:var(--peri-600);
+  font-size:.73rem;
+  font-weight:700;
+  padding:2px 0;
+  cursor:pointer;
+  text-decoration:underline;
+}

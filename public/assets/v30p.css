@@ -1,0 +1,235 @@
+/* v30 — portal customer: tombol "Hello MinJi", Aplikasi MJI, tombol Tanya MinJi di Ready Stock, paket diterima. */
+.tombol-minji{position:relative}
+.titik-minji{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E53950;color:#fff;font-size:.7rem;font-weight:800;font-style:normal;display:grid;place-items:center;border:2px solid #fff}
+.titik-minji[hidden]{display:none}
+
+/* Ready Stock: 💬 Tanya MinJi */
+.rsk{position:relative}
+.rsk-tanya{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;font-size:1.15rem;
+  text-decoration:none;box-shadow:0 4px 14px rgba(20,22,60,.18);z-index:2}
+.rsk-tanya:hover{transform:scale(1.06)}
+.rsp-tanya{margin:12px 0 4px;width:100%;justify-content:center;min-height:48px}
+
+/* Aplikasi MJI */
+.pwa-banner{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#F1EFFD,#fff);border:1px solid #DAD5F7;border-radius:18px;padding:12px 14px;margin:0 0 14px}
+.pwa-banner[hidden]{display:none}
+.pwa-banner img{width:46px;height:46px;border-radius:12px;flex:0 0 46px;box-shadow:0 2px 8px rgba(20,22,60,.12)}
+.pwa-banner .pwa-teks{flex:1;min-width:0;font-size:.88rem;line-height:1.35}
+.pwa-banner .pwa-teks b{display:block}
+.pwa-banner .pwa-aksi{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pwa-nanti{border:0;background:none;color:#6B6F8F;font-weight:700;font-size:.82rem;min-height:40px;padding:0 6px;cursor:pointer}
+@media (max-width:560px){.pwa-banner{flex-wrap:wrap}.pwa-banner .pwa-aksi{width:100%;justify-content:flex-end}}
+.pwa-latar{position:fixed;inset:0;z-index:9700;background:rgba(20,22,60,.45);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.pwa-kotak{position:relative;background:#fff;border-radius:22px 22px 0 0;max-width:460px;width:100%;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;animation:pwa-naik .2s ease-out}
+@media (min-width:600px){.pwa-latar{align-items:center}.pwa-kotak{border-radius:22px}}
+@keyframes pwa-naik{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+.pwa-kotak h3{margin:8px 0 6px}
+.pwa-kotak p{color:#4B4F70;font-size:.9rem;margin:0 0 10px}
+.pwa-ikon img{width:64px;height:64px;border-radius:16px;box-shadow:0 4px 14px rgba(20,22,60,.15)}
+.pwa-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:1.5rem;color:#6B6F8F;cursor:pointer}
+.pwa-langkah{text-align:left;margin:6px 0 12px;padding-left:22px;font-size:.92rem;line-height:1.5}
+.pwa-langkah li{margin:6px 0}
+.pwa-share{display:inline-block;font-size:1.05rem}
+.pwa-ajak{position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:9650;background:#fff;border:1px solid #DAD5F7;border-radius:18px;padding:14px;
+  box-shadow:0 18px 40px rgba(20,22,60,.22);max-width:420px;margin:0 auto;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.pwa-ajak.dalam{position:static;margin:0 10px 8px;box-shadow:none;border-radius:14px;padding:10px 12px;font-size:.82rem;max-width:none;flex:0 0 auto}
+.pwa-ajak-tombol{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.akun .pwa-status{font-size:.86rem;color:#4B4F70;margin:0 0 10px}
+
+/* paket diterima + ulasan (halaman invoice) */
+.terima-box{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.terima-box .terima-ok{color:#0E8A4F;font-weight:800;font-size:.88rem}
+.ulasan-form{margin-top:10px;background:#F7F6FD;border-radius:14px;padding:12px}
+.ulasan-form .bintang{display:flex;gap:6px}
+.ulasan-form .bintang label{cursor:pointer;font-size:1.8rem;color:#D9D6EC;line-height:1}
+.ulasan-form .bintang input{position:absolute;opacity:0;width:1px;height:1px}
+.ulasan-form .bintang input:checked~span,.ulasan-form .bintang label.on span{color:#F5B301}
+
+/* ---- #31 pilihan kurir berkelompok ---- */
+.kurir-box .kurir-grup{font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teks-2,#6B7094);margin:12px 2px 6px}
+.kurir-box .kurir-grup:first-of-type{margin-top:4px}
+.kurir-box .kurir-opsi+.kurir-grup{margin-top:14px}
+
+/* ---- #32 target sentuh ≥ 44 px di HP (portal customer) ---- */
+@media (pointer:coarse){
+  .btn,button.btn,.kartu .btn,.pwa-banner button,.pwa-kotak button{min-height:44px}
+  main a:not(.btn),footer a:not(.btn),.kartu a:not(.btn),.muted a,small a{padding-block:14px}
+  header a,.topbar a,.nav-bawah a,.tab-bawah a{min-height:44px;display:inline-flex;align-items:center}
+  .btn.k,.rs-alat .btn,.rsk-isi .btn,button,.foot-admin{min-height:44px}
+  .sos a{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .sos{gap:8px}
+}
+
+/* ---- v40: Perbaikan responsif menyeluruh Portal Customer di semua ukuran layar (HP, Tablet, Laptop, PC) ---- */
+html { overflow-x: hidden; }
+body.tema { overflow-x: clip; }
+main#isi { padding-bottom: 92px; }
+
+/* Maskot 3D pada kartu Verifikasi PIN (.masuk-kj), Request Barang (.req-mj), dan DP (.dp .kenji-kecil):
+   Dibingkai rapi sebagai lencana avatar 3D di pojok kanan atas dalam kartu (fokus wajah & badan atas),
+   sehingga TIDAK PERNAH terpotong tinggal kaki/sepatu dan tidak membuat jarak kosong berlebihan di layar Landscape maupun Portrait */
+.masuk { margin-top: 18px !important; padding-bottom: 70px !important; }
+.phero.masuk { padding: 14px 0 12px !important; }
+.phero.masuk h1 { margin: 8px 0 6px !important; }
+.masuk-kartu { padding: 22px 20px !important; position: relative; overflow: hidden !important; }
+.masuk-kj, .req-mj, .dp .kenji-kecil {
+  position: absolute !important;
+  top: 16px !important;
+  right: 16px !important;
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #EEEDFD 0%, #FFF1E8 100%) !important;
+  border: 1.5px solid #E2DFFC !important;
+  box-shadow: 0 6px 16px rgba(30, 33, 80, .08) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  pointer-events: none;
+  z-index: 2;
+}
+.masuk-kj .mj, .req-mj .mj, .dp .kenji-kecil .mj {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+}
+.masuk-kj img, .req-mj img, .dp .kenji-kecil img {
+  width: 100% !important;
+  height: 135% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: 50% 8% !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+.masuk-kartu > p:first-of-type { margin: 0 76px 0 0 !important; line-height: 1.5 !important; }
+.req .kop > div, .dp .kop > div { padding-right: 74px !important; }
+@media (max-width: 560px) {
+  .masuk { margin-top: 12px !important; }
+  .masuk-kj, .req-mj, .dp .kenji-kecil {
+    top: 14px !important;
+    right: 14px !important;
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 16px !important;
+  }
+  .masuk-kartu > p:first-of-type { margin-right: 66px !important; }
+  .req .kop > div, .dp .kop > div { padding-right: 64px !important; }
+}
+
+/* Halaman M-POINT (poin/saya & poin/tukar): judul kartu diberi padding proporsional agar huruf awal P / R tidak pernah terpotong sudut kartu */
+.poin-kartu-list { padding: 0 !important; overflow: hidden; }
+.poin-kartu-judul, .rs-wrap > .kartu > h3:not(.poin-cara h3) {
+  padding: 16px 18px 10px !important;
+  margin: 0 !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line);
+}
+.poin-kartu-list .rs-baris.r {
+  padding: 13px 18px !important;
+  gap: 10px 14px !important;
+  align-items: flex-start !important;
+}
+.poin-kartu-list .rs-baris.r .nm b { font-size: .95rem; color: var(--ink); }
+.poin-kartu-list .rs-baris.r .nm small {
+  font-size: .8rem;
+  line-height: 1.4;
+  margin-top: 2px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.poin-exp-tgl {
+  white-space: nowrap;
+  font-size: .78rem;
+  background: var(--pl);
+  color: var(--p);
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  align-self: center;
+}
+@media (max-width: 480px) {
+  .poin-kartu-list .rs-baris.r {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+  }
+  .poin-exp-tgl { justify-self: start; }
+}
+
+/* Input file modern di Request Barang & Portal */
+.form input[type=file] {
+  padding: 7px 10px !important;
+  background: var(--bg2) !important;
+  border: 1.5px dashed #C7C3F4 !important;
+  border-radius: 12px !important;
+  font-size: .84rem !important;
+  color: var(--muted) !important;
+  cursor: pointer;
+}
+.form input[type=file]::file-selector-button {
+  border: 0;
+  background: linear-gradient(90deg, var(--p), var(--p2));
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: .78rem;
+  padding: 7px 13px;
+  border-radius: 9px;
+  margin-right: 10px;
+  cursor: pointer;
+  transition: filter .15s;
+}
+.form input[type=file]::file-selector-button:hover { filter: brightness(1.08); }
+
+/* Sembunyikan floating chat bawah di halaman Verifikasi PIN / Buat PIN / Daftar Baru (karena di header atas sudah ada tombol chat, dan agar keypad angka 9/0 tidak pernah tertutup) */
+body[data-rute="portal/verify"] .cw-fab,
+body[data-rute="portal/pin"] .cw-fab,
+body[data-rute="daftar"] .cw-fab {
+  display: none !important;
+}
+
+@media (max-width: 680px) {
+  .w { padding-inline: 14px; }
+  .inv-kartu, .kurir-box, .rincibayar, .poinbox, .dompet-kotak { max-width: 100%; overflow: hidden; box-sizing: border-box; }
+  .kartu:not(.masuk-kartu):not(.req):not(.dp) { max-width: 100%; box-sizing: border-box; }
+  .btn, button.btn, .kartu .btn { max-width: 100%; white-space: normal; text-align: center; line-height: 1.3; height: auto; }
+  .masuk { margin-top: 68px !important; }
+  .dua > .kartu.req, .dua > .kartu.dp { margin-top: 28px; }
+}
+
+/* ---- v37: Pemilih Kecamatan Resmi J&T di Portal Customer ---- */
+.jnt-picker-box { position: relative; }
+.jnt-warn-box { background: #FFF8E1; border: 1.5px solid #F59E0B; color: #92400E; border-radius: 12px; padding: 10px 12px; font-size: .84rem; margin-bottom: 8px; line-height: 1.4; }
+.jnt-terpilih { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #ECFDF5; border: 1.5px solid #10B981; color: #065F46; border-radius: 12px; padding: 10px 12px; font-size: .88rem; margin-bottom: 4px; }
+.jnt-terpilih[hidden] { display: none !important; }
+.jnt-ubah-btn { border: 1px solid #059669; background: #fff; color: #065F46; border-radius: 999px; padding: 5px 12px; font-size: .78rem; font-weight: 700; cursor: pointer; min-height: 34px !important; }
+.jnt-cari-wrap { position: relative; }
+.jnt-cari-wrap[hidden] { display: none !important; }
+.jnt-hasil { margin-top: 6px; max-height: 240px; overflow-y: auto; border: 1.5px solid #C7D2FE; border-radius: 14px; background: #fff; box-shadow: 0 12px 28px rgba(30, 33, 80, .14); padding: 4px; z-index: 50; }
+.jnt-hasil[hidden] { display: none !important; }
+.jnt-opsi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; border: 0; border-bottom: 1px solid #F1F5F9; background: #fff; text-align: left; padding: 9px 12px; border-radius: 10px; cursor: pointer; font: inherit; color: #1E293B; min-height: 44px; }
+.jnt-opsi:last-child { border-bottom: 0; }
+.jnt-opsi:hover, .jnt-opsi:focus { background: #EEF2FF; color: #3730A3; outline: none; }
+.jnt-opsi b { font-size: .9rem; font-weight: 700; }
+.jnt-opsi small { font-size: .78rem; color: #64748B; }
+.jnt-kosong { padding: 10px 12px; font-size: .84rem; color: #DC2626; font-weight: 600; }
+
+/* v43: Pastikan tombol Salin, Lacak Paket, dan Paket Diterima di kotak resi tetap ramping & proporsional di HP */
+.resi-box .resi .resi-btn-salin,
+.resi-box .resi .lacak-btn {
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 11px !important;
+  font-size: .76rem !important;
+  border-radius: 8px !important;
+}
+.terima-box .btn {
+  min-height: 36px !important;
+  padding: 6px 14px !important;
+  font-size: .8rem !important;
+  border-radius: 10px !important;
+}
