@@ -600,6 +600,15 @@ table[data-order-tabel] tr.baru-simpan td:last-child{background:var(--mint-100)}
 .pack-kirim .pil.aktif{background:var(--peri-600);border-color:var(--peri-600);color:#fff}
 .kirim-lain{display:inline-flex;gap:6px;align-items:center}
 .kirim-lain input{width:190px;min-height:36px;padding:6px 10px}
+.kirim-metode-lain{position:relative}
+.kirim-metode-lain>summary{min-height:36px;padding:7px 14px;border:1.5px solid var(--garis);border-radius:999px;background:var(--putih);font-weight:700;font-size:.82rem;cursor:pointer;list-style-position:inside}
+.kirim-metode-lain[open]>summary{border-color:var(--peri-400);color:var(--peri-700)}
+.kirim-dropdown-options{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding:8px;border:1px solid var(--garis);border-radius:12px;background:var(--putih)}
+.kirim-pilihan{align-items:flex-start}
+.kirim-pilihan>.kirim-metode-lain{flex:1 1 220px;min-width:0}
+.kirim-pilihan .kirim-dropdown-options{margin:8px 0}
+.kirim-pilihan .kirim-catatan-lain{margin:0 0 8px}
+.kirim-pilihan .kirim-catatan-lain input{max-width:420px}
 .kirim-status{font-weight:700;color:var(--mint-600);font-size:.85rem}
 
 /* report kirim: saklar */

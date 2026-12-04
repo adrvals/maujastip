@@ -238,6 +238,27 @@ uji('T2. Packing dan Daftar Belanja tidak menampilkan barang dari trip invoice l
     } finally { $_GET = $getLama; }
     return true;
 });
+uji('T3. Packing menyembunyikan invoice kosong yang tertinggal dari trip lain', function () {
+    $jep = Db::insert('trips', ['name' => 'JEPANG INVOICE KOSONG UJI', 'code' => 'JIKU', 'active' => 1, 'created_at' => Util::now()]);
+    $viet = Db::insert('trips', ['name' => 'VIETNAM INVOICE AKTIF UJI', 'code' => 'VIAU', 'active' => 1, 'created_at' => Util::now()]);
+    TripRepo::flushCache();
+
+    $cid = cust('CUSTOMER GHOST INVOICE TEST');
+    OrderRepo::add($cid, ['item_name' => 'BARANG VIETNAM AKTIF', 'qty' => 1, 'unit_price' => 1000, 'trip_id' => $viet]);
+    $orderJep = OrderRepo::add($cid, ['item_name' => 'BARANG JEPANG DIHAPUS', 'qty' => 1, 'unit_price' => 1000, 'trip_id' => $jep]);
+    $invoiceJep = (int)OrderRepo::find($orderJep)['invoice_id'];
+    OrderRepo::softDelete($orderJep, 'menguji invoice kosong');
+
+    TripKerja::pilih($jep);
+    $getLama = $_GET;
+    try {
+        $_GET = ['r' => 'packing', 'period_id' => 0];
+        ob_start(); act_packing_index(); $html = ob_get_clean();
+        return str_contains($html, 'data-kartu-invoice="' . $invoiceJep . '"')
+            ? 'invoice kosong masih muncul di Packing'
+            : true;
+    } finally { $_GET = $getLama; }
+});
 uji('M1. M-POINT: poin otomatis saat tagihan 0 (invoice belum ditutup); tagihan muncul lagi → poin tetap tapi terkunci; lunas lagi → bisa ditukar', function () {
     $c = cust('MPOINT A', '081200000077');
     $o1 = barang($c, 'Kopi', 10, 10000);                       // 100.000 → 100 poin

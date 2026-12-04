@@ -212,13 +212,22 @@
     <div class="hd"><h3>Cara Kirim</h3>
       <?php if (!empty($inv['shipped_at'])): ?><span class="badge b-hijau">Sudah dikirim <?= e(Util::fmtDate($inv['shipped_at'])) ?></span><?php endif; ?></div>
     <div class="bd">
-      <div class="seg">
-        <?php foreach (KirimRepo::METODE as $k => $lbl): ?>
-          <label><input type="checkbox" name="metode[]" value="<?= e($k) ?>" <?= in_array($k, $mtInv, true) ? 'checked' : '' ?>> <?= e($lbl) ?></label>
-        <?php endforeach; ?>
+      <?php $mtLainInv = array_values(array_diff($mtInv, ['co_resi'])); ?>
+      <div class="seg kirim-pilihan">
+        <label><input type="checkbox" name="metode[]" value="co_resi" <?= in_array('co_resi', $mtInv, true) ? 'checked' : '' ?>> Shopee</label>
+        <details class="kirim-metode-lain" data-kirim-lain-menu>
+          <summary data-kirim-lain-label>Pengiriman lain<?= $mtLainInv ? ' (' . count($mtLainInv) . ' dipilih)' : '' ?></summary>
+          <div class="kirim-dropdown-options seg">
+            <?php foreach (KirimRepo::METODE as $k => $lbl): if ($k === 'co_resi') continue; ?>
+              <label><input type="checkbox" name="metode[]" value="<?= e($k) ?>" <?= in_array($k, $mtInv, true) ? 'checked' : '' ?>> <?= e($lbl) ?></label>
+            <?php endforeach; ?>
+          </div>
+          <div class="field kirim-catatan-lain" data-kirim-catatan-lain <?= in_array('lainnya', $mtInv, true) ? '' : 'hidden' ?>>
+            <label>Kalau "Lainnya", tulis caranya</label>
+            <input type="text" name="catatan" maxlength="100" value="<?= e($inv['ship_note'] ?? '') ?>" placeholder="cara lain di luar daftar">
+          </div>
+        </details>
       </div>
-      <div class="field"><label>Kalau "Lainnya", tulis caranya</label>
-        <input type="text" name="catatan" maxlength="100" value="<?= e($inv['ship_note'] ?? '') ?>" placeholder="cara lain di luar daftar"></div>
       <div class="pack-kirim" data-kirim-invoice="<?= (int)$inv['id'] ?>" data-co-url="<?= e(url('shopee/ubah')) ?>" data-co-tambah-url="<?= e(url('shopee/tambah')) ?>" data-jnt-url="<?= e(url('shipping/jnt_ubah')) ?>" data-jnt-tambah-url="<?= e(url('shipping/jnt_tambah')) ?>" data-jnt-hapus-url="<?= e(url('shipping/jnt_hapus')) ?>" data-csrf="<?= e(Util::csrf()) ?>">
         <?php if (in_array('co_resi', $mtInv, true)): ?>
           <div class="kecil muted" style="margin-bottom:4px">Resi CO Shopee — saldo diisi di sini atau di tab CO Shopee (datanya sama):</div>
@@ -262,7 +271,7 @@
         <label class="chk" style="margin-top:6px"><input type="checkbox" name="kunci_kirim" value="1" <?= !empty($inv['kirim_kunci_at']) ? 'checked' : '' ?>>
           🔒 <b>Kunci cara kirim</b> — customer tidak bisa menggantinya sendiri di portal<?php if (!empty($inv['kirim_kunci_at'])): ?> <small class="muted">(dikunci <?= e((string)$inv['kirim_kunci_by']) ?> · <?= e(Util::fmtDateTime($inv['kirim_kunci_at'])) ?>)</small><?php endif; ?></label>
       <?php endif; ?>
-      <div class="hint">Boleh lebih dari satu (mis. 2 resi CO Shopee + J&T). Sama dengan pilihan di Packing, dan tampil di menu Pengiriman.</div>
+      <div class="hint">Bisa pilih beberapa metode (mis. Shopee + J&amp;T). Sama dengan pilihan di Packing, dan tampil di menu Pengiriman.</div>
     </div>
     <div class="ft btn-group"><button class="btn" type="submit">Simpan cara kirim</button>
       <a class="btn ghost" href="<?= e(url('kirim')) ?>">Menu Pengiriman</a></div>

@@ -196,11 +196,16 @@
       </div>
     <?php endif; ?>
   </div>
-  <?php $mt = KirimRepo::daftar($inv['ship_method']); $coRows = in_array('co_resi', $mt, true) ? ShopeeRepo::untukInvoice((int)$inv['id']) : []; ?>
+  <?php $mt = KirimRepo::daftar($inv['ship_method']); $mtLain = array_values(array_diff($mt, ['co_resi'])); $coRows = in_array('co_resi', $mt, true) ? ShopeeRepo::untukInvoice((int)$inv['id']) : []; ?>
   <div class="ft pack-kirim" data-kirim-invoice="<?= (int)$inv['id'] ?>">
     <div class="kirim-baris">
-      <span class="muted kecil"><?= Icon::svg('truck', 15) ?> Cara kirim <span class="muted">(boleh lebih dari satu)</span>:</span>
+      <span class="muted kecil"><?= Icon::svg('truck', 15) ?> Pilih pengiriman:</span>
+      <button type="button" class="pil cek <?= in_array('co_resi', $mt, true) ? 'aktif' : '' ?>" data-kirim="co_resi" aria-pressed="<?= in_array('co_resi', $mt, true) ? 'true' : 'false' ?>">Shopee</button>
+      <details class="kirim-metode-lain" data-kirim-lain-menu>
+        <summary data-kirim-lain-label>Pengiriman lain<?= $mtLain ? ' (' . count($mtLain) . ' dipilih)' : '' ?></summary>
+        <div class="kirim-dropdown-options">
       <?php foreach (KirimRepo::METODE as $k => $lbl): ?>
+        <?php if ($k === 'co_resi') { continue; } ?>
         <?php if ($k === 'lainnya'): ?>
           <span class="kirim-lain">
             <button type="button" class="pil cek <?= in_array('lainnya', $mt, true) ? 'aktif' : '' ?>" data-kirim="lainnya" aria-pressed="<?= in_array('lainnya', $mt, true) ? 'true' : 'false' ?>">Lainnya</button>
@@ -210,6 +215,8 @@
           <button type="button" class="pil cek <?= in_array($k, $mt, true) ? 'aktif' : '' ?>" data-kirim="<?= e($k) ?>" aria-pressed="<?= in_array($k, $mt, true) ? 'true' : 'false' ?>"><?= e($lbl) ?></button>
         <?php endif; ?>
       <?php endforeach; ?>
+        </div>
+      </details>
       <span class="kirim-status" data-kirim-label><?= $mt ? '✓ ' . e(KirimRepo::label($inv['ship_method'], $inv['ship_note'])) : '<span class="muted">belum dipilih</span>' ?></span>
       <?php if (!empty($inv['shipped_at'])): ?><span class="badge b-hijau">Sudah dikirim</span><?php endif; ?>
     </div>

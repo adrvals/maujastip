@@ -22,6 +22,7 @@ function act_packing_index(): void
 
     [$wScope, $aScope] = packing_scope($periodId, 'i');
     $w = ["i.status <> 'batal'", 'i.deleted_at IS NULL', $wScope]; $a = $aScope;
+    $w[] = "EXISTS (SELECT 1 FROM orders op WHERE op.invoice_id = i.id AND op.deleted_at IS NULL AND op.trip_id = i.trip_id)";
     // v30 #15: cari juga NAMA BARANG (sebagian kata, huruf besar/kecil sama saja) — invoice yang memuat barang itu saja
     $like = '%' . strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
     $cariBarang = '';

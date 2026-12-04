@@ -1164,6 +1164,11 @@
           var on = j.metode.indexOf(x.getAttribute('data-kirim')) >= 0;
           x.classList.toggle('aktif', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        var menuLain = bar.querySelector('[data-kirim-lain-label]');
+        if (menuLain) {
+          var jumlahLain = j.metode.filter(function (m) { return m !== 'co_resi'; }).length;
+          menuLain.textContent = jumlahLain ? 'Pengiriman lain (' + jumlahLain + ' dipilih)' : 'Pengiriman lain';
+        }
         var l = bar.querySelector('[data-kirim-label]'); if (l) l.textContent = j.metode.length ? '✓ ' + j.label : 'belum dipilih';
         var lama = bar.querySelector('[data-co-daftar]');
         if (lama && j.co_html !== undefined) { var t = document.createElement('div'); t.innerHTML = j.co_html; lama.replaceWith(t.firstChild); }
@@ -1306,6 +1311,16 @@
 
   /* ---------- Form cara kirim di halaman invoice: konfirmasi sekali bila CO Shopee dilepas ---------- */
   document.querySelectorAll('form[data-kirim-form]').forEach(function (f) {
+    function segarkanPilihanKirim() {
+      var label = f.querySelector('[data-kirim-lain-label]');
+      var lain = f.querySelectorAll('input[name="metode[]"]:checked:not([value="co_resi"])');
+      if (label) label.textContent = lain.length ? 'Pengiriman lain (' + lain.length + ' dipilih)' : 'Pengiriman lain';
+      var catatan = f.querySelector('[data-kirim-catatan-lain]');
+      var lainnya = f.querySelector('input[name="metode[]"][value="lainnya"]');
+      if (catatan) catatan.hidden = !lainnya || !lainnya.checked;
+    }
+    f.addEventListener('change', segarkanPilihanKirim);
+    segarkanPilihanKirim();
     f.addEventListener('submit', function (e) {
       var co = f.querySelector('input[value=co_resi]');
       if (f.getAttribute('data-co-awal') === '1' && co && !co.checked) {
